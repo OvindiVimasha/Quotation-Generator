@@ -1,47 +1,99 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatRs } from '@qg/shared';
 import { AppShell } from './AppShell';
 import { LanguagePicker } from './LanguagePicker';
-import { formatRs } from '@qg/shared';
+import { AuthProvider, useAuth } from '../features/auth/AuthContext';
+import { LoginScreen } from '../features/auth/LoginScreen';
+import { startAutoSync, subscribeSync, trySync, type SyncState } from '../sync/engine';
 import './app.css';
 
-/**
- * Milestone 1 placeholder screen. It exists to prove the shell works end to
- * end: fonts, tokens, language switching, offline state and installability.
- * Milestone 2 replaces this with the real routes.
- */
 export function App() {
+  return (
+    <AuthProvider>
+      <Routed />
+    </AuthProvider>
+  );
+}
+
+/**
+ * Milestone 2 has two screens: logged out and logged in. Real routing
+ * arrives with the quote builder in milestone 4.
+ */
+function Routed() {
+  const { technician, ready } = useAuth();
   const { t } = useTranslation();
+
+  if (!ready) return <div className="boot">{t('common.loading')}</div>;
+  if (!technician) return <LoginScreen />;
+  return <Home />;
+}
+
+function Home() {
+  const { t } = useTranslation();
+  const { technician, logout } = useAuth();
+  const [sync, setSync] = useState<SyncState | null>(null);
+
+  // Auto-sync only runs while signed in: on start, when the connection
+  // comes back, and every two minutes.
+  useEffect(() => subscribeSync(setSync), []);
+  useEffect(() => startAutoSync(), []);
+
+  const quota = sync?.quota;
+  const planLimited = technician?.plan === 'free' && quota?.limit != null;
 
   return (
     <AppShell>
-      <h1>{t('home.greeting')}</h1>
-      <p className="muted">{t('app.tagline')}</p>
+      <h1>{t('home.greeting')}, {technician?.name}</h1>
+      <p className="muted small">{technician?.businessName ?? t('app.tagline')}</p>
+
+      <section className="card">
+        <h2>{t('sync.synced')}</h2>
+        <div className="row">
+          <span className="muted small">
+            {sync?.status === 'syncing' && t('sync.syncing')}
+            {sync?.status === 'offline' && t('sync.offline')}
+            {sync?.status === 'idle' && (
+              sync.pendingCount > 0
+                ? t('sync.pending', { count: sync.pendingCount })
+                : t('sync.synced')
+            )}
+            {sync?.status === 'error' && t('auth.errors.generic')}
+          </span>
+          <button className="lang-btn" onClick={() => void trySync()}>
+            {t('sync.pushNow')}
+          </button>
+        </div>
+        {sync?.lastSyncAt && (
+          <p className="muted small" style={{ marginTop: 'var(--s-2)' }}>
+            {new Date(sync.lastSyncAt).toLocaleTimeString()}
+          </p>
+        )}
+      </section>
+
+      {planLimited && (
+        <section className="card">
+          <h2>{t('money.total')}</h2>
+          <div className="total tnum">{formatRs(0)}</div>
+          <p className="muted small">
+            {t('sync.quota', { used: quota?.used ?? 0, limit: quota?.limit ?? 5 })}
+          </p>
+          {(quota?.used ?? 0) >= (quota?.limit ?? 5) && (
+            <span className="badge-due">{t('sync.rejectedPlanLimit')}</span>
+          )}
+        </section>
+      )}
 
       <section className="card">
         <h2>{t('settings.language')}</h2>
-        <p className="muted small">{t('settings.languageHint')}</p>
         <LanguagePicker />
       </section>
 
       <section className="card">
-        <h2>{t('money.total')}</h2>
-        {/* Shows the money formatter and tabular figures working. */}
-        <div className="total tnum">{formatRs(1910000)}</div>
-        <div className="row muted small">
-          <span>{t('money.subtotal')}</span>
-          <span className="tnum">{formatRs(2010000)}</span>
-        </div>
-        <div className="row muted small">
-          <span>{t('money.discount')}</span>
-          <span className="tnum">-{formatRs(100000)}</span>
-        </div>
-      </section>
-
-      <section className="card">
-        <span className="badge-due">{t('nav.serviceDue')}</span>
-        <p className="muted small" style={{ marginTop: 'var(--s-3)' }}>
-          {t('home.setupNote')}
-        </p>
+        <p className="muted small">{t('home.loggedInAs')} {technician?.phone}</p>
+        <button className="lang-btn" onClick={() => void logout()}>
+          {t('home.logout')}
+        </button>
       </section>
     </AppShell>
   );

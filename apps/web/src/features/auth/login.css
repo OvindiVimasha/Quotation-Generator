@@ -1,0 +1,119 @@
+.login {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+  padding-top: calc(var(--s-4) + var(--safe-top));
+  padding-bottom: calc(var(--s-4) + var(--safe-bottom));
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--s-5);
+  box-shadow: var(--shadow-md);
+}
+
+.login-title { color: var(--c-main); margin-bottom: var(--s-1); }
+
+.login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+  margin: var(--s-4) 0;
+}
+
+.login-tab {
+  min-height: var(--tap-min);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.login-tab.is-active {
+  border-color: var(--c-main);
+  background: var(--c-main-light);
+  color: var(--c-main-dark);
+  font-weight: var(--fw-bold);
+}
+
+.field { display: block; margin-bottom: var(--s-4); }
+.field-label { display: block; margin-bottom: var(--s-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+
+.field-input {
+  width: 100%;
+  min-height: var(--tap-primary);
+  padding: 0 var(--s-3);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  /* 16px minimum, or Android Chrome zooms the page on focus. */
+  font-size: var(--fs-md);
+}
+
+.field-input:focus { border-color: var(--c-main); outline: none; }
+
+/* The PIN is 6 digits: spaced out and large, so it is readable at arm's
+   length in daylight. */
+.pin-input {
+  letter-spacing: 0.6em;
+  text-align: center;
+  font-size: var(--fs-xl);
+}
+
+.trade-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+
+.trade-btn {
+  min-height: var(--tap-min);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.trade-btn.is-active {
+  border-color: var(--c-main);
+  background: var(--c-main-light);
+  color: var(--c-main-dark);
+  font-weight: var(--fw-bold);
+}
+
+.btn-primary {
+  width: 100%;
+  min-height: var(--tap-primary);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--c-main);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+.btn-primary:disabled { opacity: 0.6; }
+
+.form-error {
+  margin-bottom: var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--radius-md);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+
+.login-help { margin-top: var(--s-3); }
+.login-lang { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--c-border); }

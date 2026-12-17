@@ -37,7 +37,10 @@
     "syncing": "Syncing…",
     "pending_one": "{{count}} change waiting to sync",
     "pending_other": "{{count}} changes waiting to sync",
-    "synced": "All changes saved"
+    "synced": "All changes saved",
+    "pushNow": "Sync now",
+    "rejectedPlanLimit": "Not synced: the free plan allows 5 quotes a month.",
+    "quota": "{{used}} of {{limit}} quotes used this month"
   },
   "settings": {
     "title": "Settings",
@@ -50,6 +53,36 @@
   },
   "home": {
     "greeting": "Welcome",
-    "setupNote": "Milestone 1: app shell, design tokens and languages are in place."
+    "setupNote": "Milestone 1: app shell, design tokens and languages are in place.",
+    "loggedInAs": "Signed in as",
+    "logout": "Log out"
+  },
+  "auth": {
+    "login": "Log in",
+    "register": "Create account",
+    "phone": "Phone number",
+    "pin": "PIN",
+    "digits": "digits",
+    "name": "Your name",
+    "businessName": "Business name (optional)",
+    "trade": "Your work",
+    "trades": {
+      "ac": "AC",
+      "plumbing": "Plumbing",
+      "both": "Both"
+    },
+    "forgotPin": "Forgotten your PIN? Call the office to have it reset.",
+    "errors": {
+      "wrongPin": "Wrong phone number or PIN.",
+      "wrongPinWithCount": "Wrong PIN. {{count}} tries left before the account locks.",
+      "locked": "Too many wrong tries. Try again in {{count}} minutes.",
+      "phoneTaken": "That number already has an account. Log in instead.",
+      "invalidPhone": "That does not look like a Sri Lankan phone number.",
+      "invalidPin": "The PIN must be 6 digits.",
+      "weakPin": "That PIN is too easy to guess. Avoid 123456 or repeated digits.",
+      "nameRequired": "Please enter your name.",
+      "offline": "No connection. You need to be online once to log in.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

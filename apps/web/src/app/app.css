@@ -119,3 +119,11 @@
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
 }
+
+.boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  color: var(--c-text-muted);
+}
