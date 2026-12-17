@@ -158,7 +158,9 @@
       "saved": "Draft saved as {{number}}",
       "unsaved": "Leave without saving?",
       "deleteDraft": "Delete this quote",
-      "readOnly": "This quote can no longer be edited."
+      "readOnly": "This quote can no longer be edited.",
+      "saving": "Saving…",
+      "autosaved": "Saved automatically"
     },
     "picker": {
       "title": "Add items",
@@ -183,5 +185,47 @@
       "nameRequired": "Please enter a name.",
       "phoneInvalid": "That does not look like a Sri Lankan phone number."
     }
+  },
+  "profile": {
+    "title": "Business details",
+    "hint": "Printed at the top of every quote.",
+    "name": "Your name",
+    "businessName": "Business name (optional)",
+    "publicPhone": "Phone on quotes (optional)",
+    "publicPhoneHint": "Leave blank to use your login number.",
+    "chooseLogo": "Choose logo",
+    "removeLogo": "Remove logo",
+    "saved": "Saved. New PDFs will use these details.",
+    "needOnline": "Connect to the internet to save these details.",
+    "errors": {
+      "phone": "Enter a valid Sri Lankan phone number.",
+      "logo": "That image could not be used. Try another one."
+    }
+  },
+  "share": {
+    "title": "Send to customer",
+    "language": "Message and PDF language",
+    "notSynced": "Not synced yet",
+    "notSyncedBody": "This quote is only on your phone so far. The PDF and the customer link start working once it has synced.",
+    "rejectedBody": "The server did not accept this quote, so it has no link or PDF.",
+    "syncNow": "Sync now",
+    "syncing": "Syncing…",
+    "pdf": "Download PDF",
+    "pdfBusy": "Preparing PDF…",
+    "pdfFailed": "Could not get the PDF. Check your connection and try again.",
+    "print": "Print / Save as PDF",
+    "printHint": "Works offline, using your phone's own print.",
+    "send": "Send on WhatsApp",
+    "sendAgain": "Send again on WhatsApp",
+    "noPhone": "This customer has no phone number. WhatsApp will let you pick a contact.",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "savingFirst": "Saving…",
+    "sentOn": "Sent on {{date}}",
+    "approvedOn": "Approved on {{date}}",
+    "approvedBy": "Approved by {{name}} on {{date}}",
+    "declinedOn": "Declined on {{date}}",
+    "expired": "The customer link has expired.",
+    "linkWarn": "The customer will only be able to open the link after this quote has synced."
   }
 }

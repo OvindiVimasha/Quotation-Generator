@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { db } from '../../db/schema';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -16,6 +17,7 @@ import {
 import { parseQtyMilli, formatQty, qtyPlus, qtyMinus } from './qty';
 import { CustomerSheet } from './CustomerSheet';
 import { ItemPicker } from './ItemPicker';
+import { SharePanel } from './SharePanel';
 import '../pricelist/pricelist.css'; // shared sheet / segmented / button styles
 import './quotes.css';
 
@@ -54,8 +56,12 @@ function QtyBox({ milli, onChange }: { milli: number; onChange: (m: number) => v
 }
 
 export function QuoteBuilder() {
-  const { id } = useParams<{ id: string }>();
-  const isNew = !id || id === 'new';
+  const { id: routeId } = useParams<{ id: string }>();
+  // A new quote has no id until its first (auto)save creates it. After that
+  // the builder keeps editing that same quote without changing the URL.
+  const [quoteId, setQuoteId] = useState<string | null>(!routeId || routeId === 'new' ? null : routeId);
+  const quoteIdRef = useRef<string | null>(quoteId);
+  const isNew = quoteId === null;
   const { t, i18n } = useTranslation();
   const { technician } = useAuth();
   const navigate = useNavigate();
@@ -69,7 +75,6 @@ export function QuoteBuilder() {
   // ---- form state -------------------------------------------------------
   const [loaded, setLoaded] = useState(isNew);
   const [number, setNumber] = useState<string | null>(null);
-  const [status, setStatus] = useState('draft');
   const [rejected, setRejected] = useState(false);
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
@@ -77,7 +82,13 @@ export function QuoteBuilder() {
   const [discText, setDiscText] = useState('');
   const [note, setNote] = useState('');
   const [validDate, setValidDate] = useState(toDateValue(Date.now() + QUOTE_VALID_DAYS * DAY));
-  const [dirty, setDirty] = useState(false);
+  // Edits bump `rev`; a save records which rev it covered. dirty = rev ahead
+  // of savedRev, so an edit made DURING a save is never mistaken for saved.
+  const [rev, setRev] = useState(0);
+  const [savedRev, setSavedRev] = useState(0);
+  const dirty = rev !== savedRev;
+  const touch = () => setRev((r) => r + 1);
+  const [saveState, setSaveState] = useState<'idle' | 'saving'>('idle');
 
   const [sheet, setSheet] = useState<'customer' | 'items' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,13 +102,12 @@ export function QuoteBuilder() {
 
   // Load an existing quote once.
   useEffect(() => {
-    if (isNew) return;
+    if (!routeId || routeId === 'new') return;
     void (async () => {
-      const found = await loadQuote(id!);
+      const found = await loadQuote(routeId);
       if (!found) return navigate('/', { replace: true });
       const { quote, lines: ls } = found;
       setNumber(quote.number);
-      setStatus(quote.status);
       setRejected(quote._rejected === 'plan_limit');
       setCustomerId(quote.customerId);
       setLines(ls.map((l) => ({
@@ -114,17 +124,14 @@ export function QuoteBuilder() {
       setValidDate(toDateValue(quote.validUntil));
       setLoaded(true);
     })();
-  }, [id, isNew, navigate]);
+  }, [routeId, navigate]);
 
-  // Warn on tab close / reload while there are unsaved edits.
-  useEffect(() => {
-    if (!dirty) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', h);
-    return () => window.removeEventListener('beforeunload', h);
-  }, [dirty]);
+  // The saved row, live: status changes (sent, approved, declined) appear
+  // here as soon as the phone writes them or a sync brings them in.
+  const savedRow = useLiveQuery(() => (quoteId ? db.quotes.get(quoteId) : undefined), [quoteId]);
+  const status = savedRow?.status ?? 'draft';
 
-  const edit = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setDirty(true); };
+  const edit = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); touch(); };
 
   // ---- live totals ------------------------------------------------------
   /** Discount value in storage units, or null if the box holds junk. */
@@ -159,16 +166,16 @@ export function QuoteBuilder() {
         unitPriceCents: item.priceCents, qtyMilli: 1000,
       }];
     });
-    setDirty(true);
+    touch();
   }
 
   const setQty = (lineId: string, qtyMilli: number) => {
     setLines((prev) => prev.map((l) => (l.id === lineId ? { ...l, qtyMilli } : l)));
-    setDirty(true);
+    touch();
   };
   const removeLine = (lineId: string) => {
     setLines((prev) => prev.filter((l) => l.id !== lineId));
-    setDirty(true);
+    touch();
   };
 
   const inQuote = useMemo(() => {
@@ -177,40 +184,105 @@ export function QuoteBuilder() {
     return m;
   }, [lines]);
 
+  // ---- saving -----------------------------------------------------------
+  // The latest form values, readable from timers and queued saves.
+  const latest = useRef({ customerId, lines, discKind, discount, note, validDate, lang: i18n.language, rev });
+  latest.current = { customerId, lines, discKind, discount, note, validDate, lang: i18n.language, rev };
+
+  // Saves run strictly one after another, each reading the newest values
+  // when it starts. This is what stops the debounce timer and the Save
+  // button from creating the same new quote twice.
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+
+  function persist(): Promise<{ id: string; number: string } | null> {
+    const run = async () => {
+      const v = latest.current;
+      const validUntil = endOfDay(v.validDate);
+      // Nothing worth saving yet (no items) or a box holds junk: wait.
+      if (v.lines.length === 0 || v.discount === null || validUntil === null) return null;
+      saving.current = true;
+      try {
+        const q = await saveQuote(techId, plan, {
+          id: quoteIdRef.current ?? undefined,
+          customerId: v.customerId, lines: v.lines, discountKind: v.discKind, discountValue: v.discount,
+          note: v.note, validUntil, lang: v.lang as Lang,
+        });
+        quoteIdRef.current = q.id;
+        setQuoteId(q.id);
+        setNumber(q.number);
+        setSavedRev((r) => Math.max(r, v.rev));
+        return { id: q.id, number: q.number };
+      } finally {
+        saving.current = false;
+      }
+    };
+    const p = chain.current.then(run, run);
+    chain.current = p.catch(() => {});
+    return p;
+  }
+
+  async function autosave() {
+    setSaveState('saving');
+    try {
+      await persist();
+    } catch (e) {
+      if (e instanceof PlanLimitError) setLimitHit(true);
+      // Any other failure stays quiet: dirty remains true, so it retries on
+      // the next edit, and the Save button still reports errors.
+    } finally {
+      setSaveState('idle');
+    }
+  }
+
+  // Autosave 1.2 s after the last edit.
+  useEffect(() => {
+    if (!loaded || !dirty || status !== 'draft') return;
+    const timer = setTimeout(() => void autosave(), 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rev, loaded, status]);
+
+  // Leaving the app (switching apps, locking the screen) saves at once, so a
+  // phone that dies a moment later loses nothing.
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === 'hidden' && dirty && status === 'draft') void autosave(); };
+    document.addEventListener('visibilitychange', flush);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', flush);
+      window.removeEventListener('pagehide', flush);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, status]);
+
   // ---- actions ----------------------------------------------------------
+  /** The Save draft button: validates with messages, saves, returns to the list. */
   async function save() {
     setError(null);
     if (lines.length === 0) return setError(t('quotes.errors.noItems'));
     if (discount === null) return setError(t('quotes.errors.discountInvalid'));
-    const validUntil = endOfDay(validDate);
-    if (validUntil === null) return setError(t('quotes.errors.dateInvalid'));
+    if (endOfDay(validDate) === null) return setError(t('quotes.errors.dateInvalid'));
 
     setBusy(true);
-    saving.current = true;
     try {
-      const q = await saveQuote(techId, plan, {
-        id: isNew ? undefined : id,
-        customerId, lines, discountKind: discKind, discountValue: discount,
-        note, validUntil, lang: i18n.language as Lang,
-      });
-      setDirty(false);
-      navigate('/', { replace: true, state: { saved: q.number } });
+      const q = await persist();
+      if (q) navigate('/', { replace: true, state: { saved: q.number } });
     } catch (e) {
       if (e instanceof PlanLimitError) setLimitHit(true);
       else setError(t('auth.errors.generic'));
     } finally {
       setBusy(false);
-      saving.current = false;
     }
   }
 
-  function back() {
-    if (dirty && !window.confirm(t('quotes.builder.unsaved'))) return;
+  async function back() {
+    // Already saved by autosave in the normal case; flush any last edit.
+    if (dirty && status === 'draft') await autosave();
     navigate('/');
   }
 
   async function remove() {
-    await deleteQuote(id!);
+    await deleteQuote(quoteId!);
     navigate('/', { replace: true });
   }
 
@@ -232,8 +304,12 @@ export function QuoteBuilder() {
   return (
     <div className="builder">
       <div className="builder-top">
-        <button className="back-btn" onClick={back}>← {t('common.back')}</button>
+        <button className="back-btn" onClick={() => void back()}>← {t('common.back')}</button>
         <h1>{number ?? t('quotes.builder.newTitle')}</h1>
+      </div>
+      <div className="autosave muted small" role="status" aria-live="polite">
+        {saveState === 'saving' ? t('quotes.builder.saving')
+          : quoteId && !dirty && status === 'draft' ? '✓ ' + t('quotes.builder.autosaved') : ''}
       </div>
 
       {rejected && (
@@ -300,7 +376,7 @@ export function QuoteBuilder() {
             {(['pct', 'flat'] as DiscountKind[]).map((k) => (
               <button key={k} type="button" aria-pressed={discKind === k}
                 className={'seg-btn' + (discKind === k ? ' is-active' : '')}
-                onClick={() => { setDiscKind(k); setDiscText(''); setDirty(true); }}>
+                onClick={() => { setDiscKind(k); setDiscText(''); touch(); }}>
                 {k === 'pct' ? '%' : t('money.currency')}
               </button>
             ))}
@@ -330,6 +406,11 @@ export function QuoteBuilder() {
       </fieldset>
 
       {error && <div className="form-error" role="alert">{error}</div>}
+
+      {quoteId && number && (
+        <SharePanel quoteId={quoteId} customer={customer} busy={dirty || saveState === 'saving'} />
+      )}
+
       {!isNew && !readOnly && (
         <div className="danger-zone">
           {confirmDelete ? (
@@ -361,7 +442,7 @@ export function QuoteBuilder() {
 
       {sheet === 'customer' && (
         <CustomerSheet technicianId={techId} customers={customers} selectedId={customerId}
-          onSelect={(c) => { setCustomerId(c?.id ?? null); setDirty(true); setSheet(null); }}
+          onSelect={(c) => { setCustomerId(c?.id ?? null); touch(); setSheet(null); }}
           onClose={() => setSheet(null)} />
       )}
       {sheet === 'items' && (

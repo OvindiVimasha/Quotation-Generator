@@ -5,6 +5,9 @@ import { env, isProd } from './lib/env.js';
 import { getDb, closeDb } from './db/index.js';
 import { authRoutes } from './routes/auth.js';
 import { syncRoutes } from './routes/sync.js';
+import { profileRoutes } from './routes/profile.js';
+import { publicRoutes } from './routes/public.js';
+import { closePdfBrowser } from './pdf/render.js';
 
 const app = Fastify({
   logger: isProd
@@ -39,6 +42,8 @@ app.get('/api/health', async () => ({
 
 await app.register(authRoutes);
 await app.register(syncRoutes);
+await app.register(profileRoutes);
+await app.register(publicRoutes);
 
 // Open (and migrate) the database before accepting traffic, so a schema
 // problem is a startup failure rather than a 500 on the first request.
@@ -47,6 +52,7 @@ getDb();
 const shutdown = async (signal: string) => {
   app.log.info(`${signal} received, shutting down`);
   await app.close();
+  await closePdfBrowser();
   closeDb();
   process.exit(0);
 };

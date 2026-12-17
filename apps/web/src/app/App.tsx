@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from './AppShell';
+import { ProfileCard } from '../features/settings/ProfileCard';
 import { LanguagePicker } from './LanguagePicker';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
 import { LoginScreen } from '../features/auth/LoginScreen';
@@ -93,6 +94,8 @@ function Home() {
           </p>
         )}
       </section>
+
+      <ProfileCard />
 
       <section className="card">
         <h2>{t('settings.language')}</h2>

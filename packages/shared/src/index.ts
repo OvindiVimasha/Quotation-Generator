@@ -4,3 +4,4 @@ export * from './quote-number.js';
 export * from './types.js';
 export * from './policy.js';
 export * from './phone.js';
+export * from './doc-strings.js';

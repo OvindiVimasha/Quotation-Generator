@@ -68,6 +68,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      // The public quote page and its fonts are served by the backend.
+      '^/q/': { target: 'http://localhost:8080', changeOrigin: true },
+      '^/q-assets/': { target: 'http://localhost:8080', changeOrigin: true },
     },
   },
   preview: { host: true, port: 4173 },

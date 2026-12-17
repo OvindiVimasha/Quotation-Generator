@@ -17,7 +17,7 @@ Sinhala, Tamil and English. Built to work in a basement with no signal.
 | 2 | Phone + 6-digit PIN login, Dexie, sync engine, plan limit, admin CLI | **done** |
 | 3 | Price list + AC/plumbing templates | **done** |
 | 4 | Quote builder, fully offline | **done** |
-| 5 | Server PDF, public approval page, WhatsApp share | |
+| 5 | Autosave, server PDF, WhatsApp send, public approval page | **done** |
 | 6 | Customer + job history | |
 | 7 | Service-due list + reminders | |
 
@@ -324,13 +324,13 @@ quotes.example.lk {
 	file_server
 
 	# API and the public approval pages go to Node.
-	@backend path /api/* /q/*
+	@backend path /api/* /q/* /q-assets/*
 	reverse_proxy @backend localhost:8080
 
 	# Single-page app: unknown paths fall back to index.html, but never
-	# for /api or /q, which the server owns.
+	# for /api, /q or /q-assets, which the server owns.
 	@spa {
-		not path /api/* /q/*
+		not path /api/* /q/* /q-assets/*
 		file {
 			try_files {path} /index.html
 		}
@@ -347,7 +347,9 @@ quotes.example.lk {
 	header {
 		Strict-Transport-Security "max-age=31536000;"
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
+		# "?" = only if the server did not set one. The public quote page sets
+		# its own "no-referrer" so the secret link is never leaked.
+		?Referrer-Policy "strict-origin-when-cross-origin"
 	}
 }
 ```
@@ -363,6 +365,61 @@ For a staging run that avoids Let's Encrypt rate limits, add
 
 ---
 
+## Sending quotes and the customer page (milestone 5)
+
+**How it fits together**
+
+1. The technician builds a quote. It autosaves 1.2 s after every edit (and the moment the
+   app is switched away from), so nothing is lost if the phone dies. **Save draft** still works.
+2. The quote syncs to the server. Until then the **Send to customer** panel says *Not synced yet*,
+   because the PDF and the customer link need the server's copy.
+3. **Send on WhatsApp** opens `wa.me/<customer number>?text=...` with a short message in the language
+   chosen in the panel (English, Sinhala or Tamil) and the link. Tapping it marks the quote *Sent*.
+4. The customer opens `/q/<token>` (no login), picks a language, and taps **Approve** (optional name)
+   or **Decline**. Your list shows the new status after the next sync.
+5. **Print / Save as PDF** uses the phone's own print, built from data on the phone, so it works offline.
+   **Download PDF** asks the server and needs the quote to have synced.
+
+**Safety of the public link**
+
+- The token is 22 random base32 characters (110 bits): it cannot be guessed.
+- It stops working after the quote's *valid until* date (HTTP 410, with the technician's name and
+  number so the customer knows who to ask). A malformed or unknown token gives 404.
+- Limits (in `packages/shared/src/policy.ts`): 30 views a minute per link, 120 a minute per IP, and
+  10 approve/decline taps an hour per IP. Over the limit gives 429 with `Retry-After`.
+- The customer's first answer is final. Repeating it is harmless; a different one is refused (409),
+  and a technician's stale copy can never undo it.
+- The page sends `no-store`, `noindex`, `no-referrer` and a strict Content-Security-Policy.
+
+### Testing the customer page from another phone (free Cloudflare quick tunnel)
+
+A quick tunnel gives your PC a temporary public `https://<random>.trycloudflare.com` address. No
+account, no cost. It only exists while the script runs.
+
+1. Install the tunnel program once:
+
+```powershell
+winget install --id Cloudflare.cloudflared
+```
+
+2. Close and reopen PowerShell, then start the backend and the tunnel (two windows):
+
+```powershell
+npm run dev:server
+```
+
+```powershell
+npm run tunnel
+```
+
+3. The tunnel window prints the address and writes it to `data/public-origin.txt`. The server reads that
+   file on every request, so new quote links use the tunnel straight away. No restart.
+4. Stop the tunnel with Ctrl+C. The file is deleted and links go back to normal.
+
+For a real deployment set `PUBLIC_ORIGIN=https://quotes.example.lk` in `.env` instead.
+
+---
+
 ## Scripts
 
 | Command | What |
@@ -371,6 +428,7 @@ For a staging run that avoids Let's Encrypt rate limits, add
 | `npm run dev:server` | API server (milestone 2) |
 | `npm run build` | build everything |
 | `npm run typecheck` | TypeScript across all workspaces |
+| `npm run tunnel` | free Cloudflare quick tunnel for testing the customer page |
 | `npm run backup` | SQLite snapshot |
 | `npm run spike:pdf` | re-run the PDF spike |
 

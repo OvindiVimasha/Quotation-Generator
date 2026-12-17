@@ -9,19 +9,11 @@ import { loadQuotes, getQuota } from './store';
 import './quotes.css';
 import '../pricelist/pricelist.css';
 
-/**
- * "31/12/2026". Numeric on purpose: month names depend on the device having
- * Sinhala/Tamil date data (many cheap phones do not), and day/month/year
- * reads the same to everyone here.
- */
-export function formatDate(ms: number, _lang?: string): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
-}
+export { formatDateDMY as formatDate } from '@qg/shared';
+import { formatDateDMY } from '@qg/shared';
 
 export function QuoteListScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { technician } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -84,7 +76,7 @@ export function QuoteListScreen() {
                     <strong className="tnum">{formatRs(q.totalCents)}</strong>
                   </div>
                   <div className="quote-row-bot muted small">
-                    <span>{t('quotes.validUntil', { date: formatDate(q.validUntil, i18n.language) })}</span>
+                    <span>{t('quotes.validUntil', { date: formatDateDMY(q.validUntil) })}</span>
                     {q._rejected === 'plan_limit' ? (
                       <span className="sync-flag is-bad">{t('quotes.rejectedShort')}</span>
                     ) : q._dirty === 1 ? (

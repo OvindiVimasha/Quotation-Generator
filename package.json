@@ -14,7 +14,8 @@
     "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/server && npm run build --workspace=apps/web",
     "typecheck": "tsc -b --pretty",
     "backup": "node scripts/backup.mjs",
-    "spike:pdf": "node spike/pdf-spike.mjs"
+    "spike:pdf": "node spike/pdf-spike.mjs",
+    "tunnel": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tunnel.ps1"
   },
   "engines": {
     "node": ">=20"

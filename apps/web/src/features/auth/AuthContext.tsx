@@ -13,6 +13,7 @@ interface AuthValue {
   login: (phone: string, pin: string) => Promise<void>;
   register: (input: Parameters<typeof authApi.register>[0]) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (input: Parameters<typeof authApi.saveProfile>[0]) => Promise<void>;
 }
 
 const Ctx = createContext<AuthValue | null>(null);
@@ -59,6 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const t = await authApi.register(input);
         setTechnician(t);
         await setLang(t.lang);
+      },
+      updateProfile: async (input) => {
+        setTechnician(await authApi.saveProfile(input));
       },
       logout: async () => {
         await authApi.logout();

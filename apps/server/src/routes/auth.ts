@@ -115,10 +115,11 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const tech = db
-      .prepare('SELECT id, pin_hash, name, business_name, phone, plan, lang, trade, token_version FROM technician WHERE phone = ?')
+      .prepare('SELECT id, pin_hash, name, business_name, phone, public_phone, logo_data_url, plan, lang, trade, token_version FROM technician WHERE phone = ?')
       .get(phone.phone) as
       | { id: string; pin_hash: string; name: string; business_name: string | null;
-          phone: string; plan: string; lang: string; trade: string; token_version: number }
+          phone: string; public_phone: string | null; logo_data_url: string | null;
+          plan: string; lang: string; trade: string; token_version: number }
       | undefined;
 
     // Always run a bcrypt comparison, even when the phone is unknown, so the
@@ -143,6 +144,8 @@ export async function authRoutes(app: FastifyInstance) {
       technician: {
         id: tech.id, name: tech.name, businessName: tech.business_name,
         phone: formatPhoneLocal(tech.phone), plan: tech.plan,
+        publicPhone: tech.public_phone ? formatPhoneLocal(tech.public_phone) : null,
+        logoDataUrl: tech.logo_data_url,
         lang: tech.lang, trade: tech.trade,
       },
     });
@@ -154,13 +157,15 @@ export async function authRoutes(app: FastifyInstance) {
     if (!auth) return reply.code(401).send({ error: 'unauthorized' });
 
     const tech = getDb()
-      .prepare('SELECT id, name, business_name, phone, plan, lang, trade FROM technician WHERE id = ?')
+      .prepare('SELECT id, name, business_name, phone, public_phone, logo_data_url, plan, lang, trade FROM technician WHERE id = ?')
       .get(auth.id) as Record<string, unknown>;
 
     return reply.send({
       technician: {
         id: tech['id'], name: tech['name'], businessName: tech['business_name'],
         phone: formatPhoneLocal(String(tech['phone'])), plan: tech['plan'],
+        publicPhone: tech['public_phone'] ? formatPhoneLocal(String(tech['public_phone'])) : null,
+        logoDataUrl: tech['logo_data_url'],
         lang: tech['lang'], trade: tech['trade'],
       },
     });

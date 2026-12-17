@@ -8,6 +8,8 @@ export interface TechnicianProfile {
   name: string;
   businessName: string | null;
   phone: string;
+  publicPhone: string | null;
+  logoDataUrl: string | null;
   plan: 'free' | 'pro';
   lang: Lang;
   trade: Trade;
@@ -58,4 +60,35 @@ export async function logout(): Promise<void> {
 export async function fetchMe(): Promise<TechnicianProfile> {
   const res = await apiFetch<{ technician: TechnicianProfile }>('/auth/me');
   return res.technician;
+}
+
+/**
+ * Saves the business details. Needs a connection: the server is the source
+ * of truth for the profile because the customer-facing PDF is rendered
+ * there. The local copy is updated only after the server accepts it.
+ */
+export async function saveProfile(input: {
+  name: string; businessName: string | null; publicPhone: string | null; logoDataUrl: string | null;
+}): Promise<TechnicianProfile> {
+  const res = await apiFetch<{ ok: boolean; publicPhone: string | null }>('/profile', {
+    method: 'PUT', body: input,
+  });
+  const current = (await meta.getTechnician()) as unknown as TechnicianProfile;
+  const next: TechnicianProfile = {
+    ...current, name: input.name.trim(), businessName: input.businessName?.trim() || null,
+    publicPhone: res.publicPhone, logoDataUrl: input.logoDataUrl,
+  };
+  await meta.setTechnician(next as never);
+  return next;
+}
+
+/** Where customers' links point. Cached so a link can be made offline. */
+export async function getPublicOrigin(): Promise<string> {
+  try {
+    const res = await apiFetch<{ publicOrigin: string }>('/config', { auth: false, timeoutMs: 5000 });
+    localStorage.setItem('qg.publicOrigin', res.publicOrigin);
+    return res.publicOrigin;
+  } catch {
+    return localStorage.getItem('qg.publicOrigin') ?? window.location.origin;
+  }
 }

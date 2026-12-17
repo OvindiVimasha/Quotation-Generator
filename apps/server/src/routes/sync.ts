@@ -167,6 +167,23 @@ export async function syncRoutes(app: FastifyInstance) {
             continue; // server copy is newer or identical - keep it
           }
 
+          // --- the customer's answer is final -----------------------------
+          // If the customer already approved or declined on the public page,
+          // a technician's older, unsynced copy of the quote must not undo it.
+          // Skipping is safe: the technician's phone pulls the server copy
+          // in the same sync, right after this push.
+          if (table === 'quote' && current) {
+            const st = db
+              .prepare('SELECT status FROM quote WHERE id = ?')
+              .get(id) as { status: string } | undefined;
+            if (st && (st.status === 'approved' || st.status === 'declined')) {
+              // Re-stamp the row so the phone's pull (right after this push)
+              // returns the true status and replaces its stale copy.
+              db.prepare('UPDATE quote SET server_seq = ? WHERE id = ?').run(nextSeq(db, auth.id), id);
+              continue;
+            }
+          }
+
           // --- free-plan limit, quotes only -------------------------------
           if (table === 'quote' && auth.plan === 'free' && !raw['deleted_at'] && !current) {
             const ym = yearMonthKey(new Date(Number(raw['created_at'] ?? Date.now())));
@@ -211,11 +228,17 @@ export async function syncRoutes(app: FastifyInstance) {
             .join(', ');
 
           try {
-            db.prepare(
+            // The WHERE makes an id that belongs to ANOTHER technician match
+            // nothing, so one account can never overwrite another's row.
+            const res = db.prepare(
               `INSERT INTO ${table} (${cols.join(', ')}, technician_id, server_seq)
                VALUES (${placeholders}, ?, ?)
-               ON CONFLICT (id) DO UPDATE SET ${updates}, server_seq = excluded.server_seq`,
+               ON CONFLICT (id) DO UPDATE SET ${updates}, server_seq = excluded.server_seq
+               WHERE ${table}.technician_id = excluded.technician_id`,
             ).run(...values, auth.id, seq);
+            if (res.changes === 0) {
+              rejections.push({ table, id, reason: 'bad_row', message: 'id belongs to another account' });
+            }
           } catch (err) {
             rejections.push({
               table, id, reason: 'bad_row',
