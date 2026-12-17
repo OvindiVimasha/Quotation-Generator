@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatRs } from '@qg/shared';
 import { AppShell } from './AppShell';
 import { LanguagePicker } from './LanguagePicker';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
 import { LoginScreen } from '../features/auth/LoginScreen';
+import { PriceListScreen } from '../features/pricelist/PriceListScreen';
 import { startAutoSync, subscribeSync, trySync, type SyncState } from '../sync/engine';
 import './app.css';
 
@@ -26,7 +28,17 @@ function Routed() {
 
   if (!ready) return <div className="boot">{t('common.loading')}</div>;
   if (!technician) return <LoginScreen />;
-  return <Home />;
+  return (
+    <BrowserRouter>
+      <AppShell withNav>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/prices" element={<PriceListScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AppShell>
+    </BrowserRouter>
+  );
 }
 
 function Home() {
@@ -43,7 +55,7 @@ function Home() {
   const planLimited = technician?.plan === 'free' && quota?.limit != null;
 
   return (
-    <AppShell>
+    <>
       <h1>{t('home.greeting')}, {technician?.name}</h1>
       <p className="muted small">{technician?.businessName ?? t('app.tagline')}</p>
 
@@ -95,6 +107,6 @@ function Home() {
           {t('home.logout')}
         </button>
       </section>
-    </AppShell>
+    </>
   );
 }

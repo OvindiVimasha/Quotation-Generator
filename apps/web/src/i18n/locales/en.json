@@ -8,7 +8,8 @@
     "customers": "Customers",
     "priceList": "Price list",
     "serviceDue": "Service due",
-    "settings": "Settings"
+    "settings": "Settings",
+    "home": "Home"
   },
   "common": {
     "save": "Save",
@@ -83,6 +84,40 @@
       "nameRequired": "Please enter your name.",
       "offline": "No connection. You need to be online once to log in.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "prices": {
+    "title": "Price list",
+    "addItem": "Add item",
+    "editItem": "Edit item",
+    "name": "Item name",
+    "category": "Type",
+    "trade": "Trade",
+    "price": "Price",
+    "unit": "Unit",
+    "categories": {
+      "service": "Services",
+      "part": "Parts"
+    },
+    "hidden": "Hidden",
+    "hide": "Hide from quotes",
+    "show": "Show in quotes",
+    "confirmDelete": "Tap again to delete",
+    "filterAll": "All",
+    "noMatch": "No items here.",
+    "empty": {
+      "title": "Set up your price list",
+      "body": "Start from a ready-made list and change any price to match what you charge. The prices shown are only examples."
+    },
+    "templatesFor": "Start with {{trade}} items",
+    "startBlank": "Start with an empty list",
+    "addMissingTemplates": "Add missing ready-made items",
+    "templatesAdded_one": "{{count}} item added",
+    "templatesAdded_other": "{{count}} items added",
+    "nothingToAdd": "You already have all the ready-made items.",
+    "errors": {
+      "nameRequired": "Please enter a name.",
+      "priceInvalid": "Enter a price like 3500 or 3500.50."
     }
   }
 }

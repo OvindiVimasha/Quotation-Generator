@@ -28,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const saved = await meta.getTechnician();
       if (saved) {
         setTechnician(saved as unknown as TechnicianProfile);
-        await setLang(saved.lang);
+        // Deliberately NOT calling setLang here: the language the person last
+        // picked on this phone (kept in localStorage) must survive a restart.
+        // The account's language is only applied at login / register.
       }
       setReady(true);
     })();

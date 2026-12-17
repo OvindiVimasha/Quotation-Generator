@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOnline } from '../lib/useOnline';
 import { useInstallPrompt } from '../lib/useInstallPrompt';
+import { BottomNav } from './BottomNav';
 
 /**
  * The frame every screen sits in: title bar, offline banner, content area
  * and (from milestone 2) the bottom navigation.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, withNav = false }: { children: ReactNode; withNav?: boolean }) {
   const { t } = useTranslation();
   const online = useOnline();
   const { canInstall, promptInstall } = useInstallPrompt();
@@ -32,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <main className="shell-main">{children}</main>
+      {withNav && <BottomNav />}
     </div>
   );
 }
