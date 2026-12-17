@@ -119,5 +119,69 @@
       "nameRequired": "Please enter a name.",
       "priceInvalid": "Enter a price like 3500 or 3500.50."
     }
+  },
+  "quotes": {
+    "new": "New quote",
+    "usage": "{{used}} of {{limit}} quotes used this month",
+    "empty": {
+      "title": "No quotes yet",
+      "body": "Tap New quote to make your first one. It works without signal."
+    },
+    "status": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "approved": "Approved",
+      "declined": "Declined",
+      "expired": "Expired"
+    },
+    "noCustomer": "No customer",
+    "validUntil": "Valid until {{date}}",
+    "waitingSync": "Waiting to sync",
+    "rejectedShort": "Not synced: limit",
+    "rejectedPlanLimit": "This quote was not synced because the free plan limit was reached. Delete it to get that allowance back.",
+    "limit": {
+      "title": "Free quote limit reached",
+      "body": "The free plan allows {{limit}} quotes a month and you have used them all. You can still open and edit the quotes you already have. A new allowance starts on the 1st of next month.",
+      "back": "Back to quotes"
+    },
+    "builder": {
+      "newTitle": "New quote",
+      "customer": "Customer",
+      "chooseCustomer": "Choose a customer",
+      "items": "Items",
+      "noItems": "No items yet. Tap Add items.",
+      "addItems": "Add items",
+      "remove": "Remove",
+      "note": "Note for the customer",
+      "validUntil": "Valid until",
+      "saveDraft": "Save draft",
+      "saved": "Draft saved as {{number}}",
+      "unsaved": "Leave without saving?",
+      "deleteDraft": "Delete this quote",
+      "readOnly": "This quote can no longer be edited."
+    },
+    "picker": {
+      "title": "Add items",
+      "done": "Done ({{count}})",
+      "empty": "No items. Add some in the Price list."
+    },
+    "errors": {
+      "noItems": "Add at least one item.",
+      "discountInvalid": "Enter a valid discount.",
+      "dateInvalid": "Choose a valid date."
+    }
+  },
+  "customers": {
+    "name": "Name",
+    "phone": "Phone (optional)",
+    "save": "Save and select",
+    "new": "New customer",
+    "search": "Search customers",
+    "none": "No customers yet.",
+    "clear": "Remove customer",
+    "errors": {
+      "nameRequired": "Please enter a name.",
+      "phoneInvalid": "That does not look like a Sri Lankan phone number."
+    }
   }
 }

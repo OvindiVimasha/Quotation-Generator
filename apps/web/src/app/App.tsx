@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { formatRs } from '@qg/shared';
 import { AppShell } from './AppShell';
 import { LanguagePicker } from './LanguagePicker';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
 import { LoginScreen } from '../features/auth/LoginScreen';
 import { PriceListScreen } from '../features/pricelist/PriceListScreen';
+import { QuoteListScreen } from '../features/quotes/QuoteListScreen';
+import { QuoteBuilder } from '../features/quotes/QuoteBuilder';
 import { startAutoSync, subscribeSync, trySync, type SyncState } from '../sync/engine';
 import './app.css';
 
@@ -30,9 +31,13 @@ function Routed() {
   if (!technician) return <LoginScreen />;
   return (
     <BrowserRouter>
+      <SyncRunner />
       <AppShell withNav>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<QuoteListScreen />} />
+          <Route path="/quotes/new" element={<QuoteBuilder />} />
+          <Route path="/quotes/:id" element={<QuoteBuilder />} />
+          <Route path="/settings" element={<Home />} />
           <Route path="/prices" element={<PriceListScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -41,22 +46,28 @@ function Routed() {
   );
 }
 
+/**
+ * Keeps the phone and server in step for as long as someone is signed in,
+ * on EVERY screen: on start, the moment a connection comes back, and every
+ * two minutes. (It used to live on the settings screen, which meant a quote
+ * made offline waited until someone happened to open settings.)
+ */
+function SyncRunner() {
+  useEffect(() => startAutoSync(), []);
+  return null;
+}
+
 function Home() {
   const { t } = useTranslation();
   const { technician, logout } = useAuth();
   const [sync, setSync] = useState<SyncState | null>(null);
 
-  // Auto-sync only runs while signed in: on start, when the connection
-  // comes back, and every two minutes.
   useEffect(() => subscribeSync(setSync), []);
-  useEffect(() => startAutoSync(), []);
-
-  const quota = sync?.quota;
-  const planLimited = technician?.plan === 'free' && quota?.limit != null;
 
   return (
     <>
-      <h1>{t('home.greeting')}, {technician?.name}</h1>
+      <h1>{t('settings.title')}</h1>
+      <p>{t('home.greeting')}, {technician?.name}</p>
       <p className="muted small">{technician?.businessName ?? t('app.tagline')}</p>
 
       <section className="card">
@@ -82,19 +93,6 @@ function Home() {
           </p>
         )}
       </section>
-
-      {planLimited && (
-        <section className="card">
-          <h2>{t('money.total')}</h2>
-          <div className="total tnum">{formatRs(0)}</div>
-          <p className="muted small">
-            {t('sync.quota', { used: quota?.used ?? 0, limit: quota?.limit ?? 5 })}
-          </p>
-          {(quota?.used ?? 0) >= (quota?.limit ?? 5) && (
-            <span className="badge-due">{t('sync.rejectedPlanLimit')}</span>
-          )}
-        </section>
-      )}
 
       <section className="card">
         <h2>{t('settings.language')}</h2>

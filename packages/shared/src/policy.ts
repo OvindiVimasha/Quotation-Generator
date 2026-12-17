@@ -48,7 +48,7 @@ export function checkPin(pin: string): PinProblem {
 }
 
 /** Default validity of a quote, and therefore of its public link. */
-export const QUOTE_VALID_DAYS = 30;
+export const QUOTE_VALID_DAYS = 14;
 
 /** Public link rate limiting (per token, and per IP across all tokens). */
 export const PUBLIC_LINK_RATE = {

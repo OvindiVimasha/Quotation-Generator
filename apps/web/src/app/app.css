@@ -135,7 +135,7 @@
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-bottombar);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   height: calc(var(--nav-h) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
   background: var(--c-surface);

@@ -14,9 +14,9 @@ Sinhala, Tamil and English. Built to work in a basement with no signal.
 |---|---|---|
 | **PDF spike** | Prove Playwright renders Sinhala + Tamil inside 1 GB | **done** — see [spike/FINDINGS.md](spike/FINDINGS.md) |
 | **1** | Scaffold, design tokens, 3 languages, installable PWA shell | **done** |
-| 2 | Phone + 6-digit PIN login, Dexie, sync engine, plan limit | next |
-| 3 | Price list + AC/plumbing templates | |
-| 4 | Quote builder | |
+| 2 | Phone + 6-digit PIN login, Dexie, sync engine, plan limit, admin CLI | **done** |
+| 3 | Price list + AC/plumbing templates | **done** |
+| 4 | Quote builder, fully offline | **done** |
 | 5 | Server PDF, public approval page, WhatsApp share | |
 | 6 | Customer + job history | |
 | 7 | Service-due list + reminders | |

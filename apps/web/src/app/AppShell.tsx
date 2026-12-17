@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import { useOnline } from '../lib/useOnline';
 import { useInstallPrompt } from '../lib/useInstallPrompt';
 import { BottomNav } from './BottomNav';
@@ -12,6 +13,9 @@ export function AppShell({ children, withNav = false }: { children: ReactNode; w
   const { t } = useTranslation();
   const online = useOnline();
   const { canInstall, promptInstall } = useInstallPrompt();
+  // The quote builder is a focused flow with its own total bar and Back
+  // button, so the tab bar steps aside there.
+  const inBuilder = useLocation().pathname.startsWith('/quotes/');
 
   return (
     <div className="shell">
@@ -33,7 +37,7 @@ export function AppShell({ children, withNav = false }: { children: ReactNode; w
       )}
 
       <main className="shell-main">{children}</main>
-      {withNav && <BottomNav />}
+      {withNav && !inBuilder && <BottomNav />}
     </div>
   );
 }
