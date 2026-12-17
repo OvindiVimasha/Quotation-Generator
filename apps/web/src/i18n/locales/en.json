@@ -1,0 +1,55 @@
+{
+  "app": {
+    "name": "Quote",
+    "tagline": "Quotes for AC and plumbing work"
+  },
+  "nav": {
+    "quotes": "Quotes",
+    "customers": "Customers",
+    "priceList": "Price list",
+    "serviceDue": "Service due",
+    "settings": "Settings"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "back": "Back",
+    "done": "Done",
+    "close": "Close",
+    "search": "Search",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "money": {
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "Total",
+    "currency": "Rs."
+  },
+  "sync": {
+    "online": "Online",
+    "offline": "Offline — saved on this phone",
+    "syncing": "Syncing…",
+    "pending_one": "{{count}} change waiting to sync",
+    "pending_other": "{{count}} changes waiting to sync",
+    "synced": "All changes saved"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "languageHint": "Changes the app and new quotes"
+  },
+  "install": {
+    "prompt": "Add to home screen",
+    "hint": "Works offline once installed"
+  },
+  "home": {
+    "greeting": "Welcome",
+    "setupNote": "Milestone 1: app shell, design tokens and languages are in place."
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "quote-generator",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Offline-first quote app for AC technicians and plumbers in Sri Lanka",
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/web",
+    "dev:server": "npm run dev --workspace=apps/server",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/server && npm run build --workspace=apps/web",
+    "typecheck": "tsc -b --pretty",
+    "backup": "node scripts/backup.mjs",
+    "spike:pdf": "node spike/pdf-spike.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

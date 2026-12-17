@@ -1,0 +1,87 @@
+/**
+ * DESIGN TOKENS - every colour, size and font in the app comes from here.
+ * Change a value in this file and it changes everywhere.
+ */
+
+:root {
+  /* ---- Palette: "Trusty blue" ---- */
+  --c-bg: #F4F8FC;
+  --c-main: #1C5FD0;
+  --c-text: #14213D;
+  --c-accent: #F5A524;
+
+  /* Shades derived from the four above, so the palette stays coherent. */
+  --c-main-dark: #164BA6;
+  --c-main-light: #E8F0FC;
+  --c-surface: #FFFFFF;
+  --c-text-muted: #5A6B8C;
+  --c-border: #D7E2F0;
+
+  /* Amber is for "due soon". Dark navy text on it, never white: white on
+     #F5A524 is about 2:1 contrast and unreadable in sunlight. */
+  --c-accent-text: var(--c-text);
+  --c-accent-soft: #FEF3DD;
+
+  --c-success: #0E7C5A;
+  --c-success-soft: #E3F5EE;
+  --c-danger: #C02B2B;
+  --c-danger-soft: #FBE9E9;
+
+  /* ---- Type ---- */
+  --font-en: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-si: 'Noto Sans Sinhala', 'Inter', sans-serif;
+  --font-ta: 'Noto Sans Tamil', 'Inter', sans-serif;
+  /* The default stack lists all three: a mixed string (an English part name
+     inside a Sinhala sentence) then renders without falling back to tofu. */
+  --font-body: 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, sans-serif;
+
+  --fs-xs: 0.8125rem;   /* 13px */
+  --fs-sm: 0.9375rem;   /* 15px */
+  --fs-md: 1.0625rem;   /* 17px - body. Larger than usual: used outdoors. */
+  --fs-lg: 1.25rem;     /* 20px */
+  --fs-xl: 1.5rem;      /* 24px */
+  --fs-2xl: 2rem;       /* 32px - money totals */
+
+  --fw-normal: 400;
+  --fw-bold: 700;
+  --lh-tight: 1.25;
+  --lh-body: 1.55;
+
+  /* ---- Spacing (4px base) ---- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+
+  /* ---- Tap targets ----
+     48px is the Android accessibility minimum. Technicians use this
+     one-handed, on site, sometimes with wet or gloved hands, so primary
+     controls are 56px. */
+  --tap-min: 48px;
+  --tap-primary: 56px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.08);
+  --shadow-md: 0 2px 8px rgba(20, 33, 61, 0.10);
+  --shadow-lg: 0 8px 24px rgba(20, 33, 61, 0.14);
+
+  /* Safe areas, so the bottom bar clears the Android gesture pill. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+
+  --z-header: 10;
+  --z-bottombar: 20;
+  --z-sheet: 30;
+  --z-toast: 40;
+}
+
+/* Per-language body font. <html lang="si"> switches the whole app. */
+html[lang='si'] { --font-body: var(--font-si); }
+html[lang='ta'] { --font-body: var(--font-ta); }

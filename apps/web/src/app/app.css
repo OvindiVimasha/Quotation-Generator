@@ -1,0 +1,121 @@
+/* Layout for the app shell. Every value comes from tokens.css. */
+
+.shell {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: calc(var(--s-3) + var(--safe-top)) var(--s-4) var(--s-3);
+  background: var(--c-main);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.shell-title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+
+.btn-install {
+  min-height: var(--tap-min);
+  padding: 0 var(--s-4);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+.offline-banner {
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-accent);
+  color: var(--c-accent-text); /* navy on amber - never white */
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  text-align: center;
+}
+
+.shell-main {
+  flex: 1;
+  padding: var(--s-4);
+  padding-bottom: calc(var(--s-6) + var(--safe-bottom));
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  padding: var(--s-4);
+  margin-bottom: var(--s-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.muted { color: var(--c-text-muted); }
+.small { font-size: var(--fs-sm); }
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-1) 0;
+}
+
+.total {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  color: var(--c-main);
+  margin-bottom: var(--s-2);
+}
+
+/* Language picker: three equal, full-height targets. */
+.lang-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+.lang-btn {
+  min-height: var(--tap-primary);
+  padding: var(--s-2);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.lang-btn.is-active {
+  border-color: var(--c-main);
+  background: var(--c-main-light);
+  color: var(--c-main-dark);
+  font-weight: var(--fw-bold);
+}
+
+/* "Due soon" pill: amber with navy text, per the design brief. */
+.badge-due {
+  display: inline-block;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--radius-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}

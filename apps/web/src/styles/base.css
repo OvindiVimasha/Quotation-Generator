@@ -1,0 +1,51 @@
+/* Fonts are vendored locally - see scripts/build-fonts.py. */
+@import url('/fonts/fonts.css');
+@import url('./tokens.css');
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  /* Stop iOS/Android zooming when a field is focused. */
+  -webkit-text-size-adjust: 100%;
+  /* No pull-to-refresh: it fires constantly when scrolling a quote. */
+  overscroll-behavior-y: contain;
+}
+
+/* Remove the 300ms tap delay and the grey flash on Android. */
+a, button, [role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 { line-height: var(--lh-tight); margin: 0 0 var(--s-3); }
+h1 { font-size: var(--fs-xl); }
+h2 { font-size: var(--fs-lg); }
+p { margin: 0 0 var(--s-3); }
+
+/* Money and quantities line up in columns only with tabular figures. */
+.tnum { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 3px solid var(--c-main);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Respect the user's reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
