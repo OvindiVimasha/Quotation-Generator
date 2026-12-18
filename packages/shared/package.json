@@ -8,6 +8,7 @@
   "exports": {
     ".": {
       "types": "./src/index.ts",
+      "qg-dist": "./dist/index.js",
       "default": "./src/index.ts"
     }
   },

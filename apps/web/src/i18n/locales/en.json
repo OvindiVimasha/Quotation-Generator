@@ -9,7 +9,14 @@
     "priceList": "Price list",
     "serviceDue": "Service due",
     "settings": "Settings",
-    "home": "Home"
+    "home": "Home",
+    "short": {
+      "quotes": "Quotes",
+      "customers": "Customers",
+      "due": "Due",
+      "prices": "Prices",
+      "settings": "Settings"
+    }
   },
   "common": {
     "save": "Save",
@@ -247,6 +254,48 @@
     "jobUndo": "Undo",
     "completeJob": "Mark job completed",
     "revise": "Create revised copy",
-    "reviseHint": "Makes a new draft with the same customer and items. The original stays as it is."
+    "reviseHint": "Makes a new draft with the same customer and items. The original stays as it is.",
+    "nextService": "Next service: {{kind}} on {{date}}"
+  },
+  "due": {
+    "completeTitle": "Job completed",
+    "noCustomer": "This quote has no customer, so there is nobody to remind. The job will still be recorded.",
+    "remindMe": "Remind this customer about their next service",
+    "kind": "Next service",
+    "dueOn": "Due on",
+    "suggested": "Usually every {{months}} months. You can change the date.",
+    "confirm": "Mark completed",
+    "kinds": {
+      "ac_service": "AC service",
+      "ac_deep_clean": "AC deep clean",
+      "plumbing_check": "Plumbing check"
+    },
+    "errors": {
+      "date": "Choose a valid date.",
+      "past": "Choose a date from today onwards."
+    },
+    "group": {
+      "overdue": "Overdue",
+      "soon": "Due soon",
+      "later": "Later"
+    },
+    "overdueBy_one": "Overdue by {{count}} day",
+    "overdueBy_other": "Overdue by {{count}} days",
+    "inDays_one": "In {{count}} day",
+    "inDays_other": "In {{count}} days",
+    "today": "Today",
+    "remindedOn": "Reminded on {{date}}",
+    "remind": "Send WhatsApp reminder",
+    "remindAgain": "Remind again on WhatsApp",
+    "done": "Done",
+    "skip": "Skip",
+    "changeDate": "Change date",
+    "markedDone": "Marked done",
+    "markedSkipped": "Skipped",
+    "reminderLang": "Reminder language",
+    "empty": {
+      "title": "Nobody is due yet",
+      "body": "When you mark an approved job completed, a follow-up service is suggested and appears here."
+    }
   }
 }

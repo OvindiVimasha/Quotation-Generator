@@ -15,7 +15,9 @@
     "typecheck": "tsc -b --pretty",
     "backup": "node scripts/backup.mjs",
     "spike:pdf": "node spike/pdf-spike.mjs",
-    "tunnel": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tunnel.ps1"
+    "tunnel": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tunnel.ps1",
+    "start": "npm run start --workspace=apps/server",
+    "test:e2e": "node spike/run-all.mjs"
   },
   "engines": {
     "node": ">=20"

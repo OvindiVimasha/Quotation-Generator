@@ -15,7 +15,9 @@ const app = Fastify({
     : { level: 'info', transport: undefined },
   // Logos arrive as data URLs inside a sync push.
   bodyLimit: 8 * 1024 * 1024,
-  trustProxy: true, // behind Caddy, so rate limits see the real client IP
+  // Behind Caddy: believe the last N proxy hops only, so rate limits see the real client IP
+  // and a caller cannot invent one with their own X-Forwarded-For header.
+  trustProxy: (_address: string, hop: number) => hop < env.trustProxyHops,
 });
 
 await app.register(cors, {

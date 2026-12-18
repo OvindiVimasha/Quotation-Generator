@@ -12,7 +12,7 @@ for (const [lang, tradeBtn, startBtn] of [['si','Both',/ආරම්භ කර�
   await page.locator('.trade-btn').nth(2).click();
   await page.locator('input.pin-input').fill('482913');
   await page.locator('button[type=submit]').click();
-  await page.locator('.nav-link').nth(1).click();
+  await page.locator('a.nav-link[href="/prices"]').click();
   await page.locator('.empty-actions .btn-primary').first().click();
   await page.waitForSelector('.item');
   await page.screenshot({ path: `spike/out/seeded-${lang}.png` });

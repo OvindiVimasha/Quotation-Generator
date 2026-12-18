@@ -9,7 +9,7 @@ page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|net:
 let pass = 0, fail = 0;
 const ok = (c, m, x = '') => { c ? pass++ : fail++; console.log((c ? '  PASS ' : '  FAIL ') + m + (c ? '' : '  ' + x)); };
 const total = async () => (await page.getByTestId('total').innerText()).trim();
-const nav = (i) => page.locator('.nav-link').nth(i).click();
+const nav = (i) => page.locator(`a.nav-link[href="${['/', '/customers', '/prices', '/settings'][i]}"]`).click(); // 0 quotes, 1 customers, 2 prices, 3 settings
 
 const phone = '070' + String(Math.floor(1000000 + Math.random() * 8999999));
 const PIN = '482913';

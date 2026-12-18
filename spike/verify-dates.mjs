@@ -1,0 +1,20 @@
+// Unit checks for the calendar-day helpers. Needs `npx tsc -b` first.
+import { addMonthsISO, daysBetweenISO, dueState, isISODate, todayISO } from '../packages/shared/dist/index.js';
+let fail = 0;
+const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fail++; console.log((ok ? 'PASS ' : 'FAIL ') + m + (ok ? '' : `  got ${JSON.stringify(a)} want ${JSON.stringify(b)}`)); };
+eq(addMonthsISO('2026-08-31', 6), '2027-02-28', '31 Aug + 6 months clamps to 28 Feb');
+eq(addMonthsISO('2027-08-31', 6), '2028-02-29', '... and to 29 Feb in a leap year');
+eq(addMonthsISO('2026-12-18', 6), '2027-06-18', 'crosses the year');
+eq(addMonthsISO('2026-12-18', 12), '2027-12-18', '12 months');
+eq(addMonthsISO('2026-01-31', 1), '2026-02-28', '31 Jan + 1');
+eq(addMonthsISO('2026-03-15', -3), '2025-12-15', 'negative months');
+eq(daysBetweenISO('2026-12-18', '2026-12-19'), 1, 'tomorrow = 1');
+eq(daysBetweenISO('2026-03-01', '2026-02-01'), -28, '28 days back');
+eq(daysBetweenISO('2026-03-28', '2026-03-30'), 2, 'whole days across a clock change');
+eq(dueState('2026-12-17', '2026-12-18'), { kind: 'overdue', days: -1 }, 'yesterday is overdue');
+eq(dueState('2026-12-18', '2026-12-18'), { kind: 'soon', days: 0 }, 'today is due soon');
+eq(dueState('2027-01-17', '2026-12-18'), { kind: 'soon', days: 30 }, '30 days ahead is still due soon');
+eq(dueState('2027-01-18', '2026-12-18'), { kind: 'later', days: 31 }, '31 days ahead is later');
+eq([isISODate('2026-02-30'), isISODate('2026-02-28'), isISODate('26-1-1'), isISODate('')], [false, true, false, false], 'date validation');
+eq(/^\d{4}-\d{2}-\d{2}$/.test(todayISO()), true, 'todayISO format');
+process.exit(fail ? 1 : 0);

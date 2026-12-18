@@ -19,7 +19,7 @@ Sinhala, Tamil and English. Built to work in a basement with no signal.
 | 4 | Quote builder, fully offline | **done** |
 | 5 | Autosave, server PDF, WhatsApp send, public approval page | **done** |
 | 6 | Customers, job history, revised copies, reopen / change answer | **done** |
-| 7 | Service-due list + reminders | |
+| 7 | Service-due list + WhatsApp reminders | **done** |
 
 ---
 
@@ -67,8 +67,23 @@ npx playwright install chromium
 npm run dev
 ```
 
-Open <http://localhost:5173>. You should see the shell with a working
-**English / සිංහල / தமிழ்** switcher, and the amber "service due" badge.
+The app talks to the backend, so start that too, in a second window:
+
+```powershell
+npm run dev:server
+```
+
+Open <http://localhost:5173> and create an account (phone number and a 6-digit PIN).
+No `.env` is needed for development; copy `.env.example` to `.env` only if you want to
+change a value. The database is created at `data/app.db` on first start.
+
+Forgot a PIN? There is no SMS, so reset it from the server side:
+
+```powershell
+npm run admin --workspace=apps/server -- reset-pin 0771234567
+```
+
+Other admin commands: `list`, `show <phone>`, `unlock <phone>`, `set-plan <phone> <free|pro>`.
 
 To check the production build and the service worker:
 
@@ -102,12 +117,20 @@ which *is* a secure origin.
 npm run dev
 ```
 
+   and the backend in a second window:
+
+```powershell
+npm run dev:server
+```
+
 4. In desktop Chrome, go to `chrome://inspect/#devices`, click **Port forwarding…**,
-   tick **Enable port forwarding**, and add:
+   tick **Enable port forwarding**, and add **both** ports (the app is on 5173 and
+   its API is on 8080):
 
    | Port | IP address and port |
    |---|---|
    | `5173` | `localhost:5173` |
+   | `8080` | `localhost:8080` |
 
 5. On the phone, open Chrome and go to **http://localhost:5173**.
 6. Chrome menu **⋮ → Add to Home screen**. It installs, and then works with
@@ -141,7 +164,11 @@ because the origin is insecure. Use Option A for those.
 
 - All three languages switch, and Sinhala and Tamil render with no empty boxes.
 - Tap targets are comfortable one-handed.
-- (Option A) Turn on aeroplane mode after installing — the app still opens.
+- (Option A) Turn on aeroplane mode after installing — the app still opens, and you can
+  still create quotes, complete jobs and see who is due. Everything syncs when the signal returns.
+
+> Creating accounts is limited to 5 per hour per address. If you test a lot and hit it,
+> restart `npm run dev:server`.
 
 ---
 
@@ -150,13 +177,13 @@ because the origin is insecure. Use Option A for those.
 ```
 apps/web/          React + TypeScript PWA (Vite)
   src/app/           shell, routes
-  src/features/      auth, pricelist, quotes, customers, servicedue
-  src/db/            Dexie schema + outbox        (milestone 2)
-  src/sync/          push/pull engine             (milestone 2)
+  src/features/      auth, pricelist, quotes, customers, jobs, due, settings
+  src/db/            Dexie schema + outbox (the "waiting to sync" flag)
+  src/sync/          push/pull engine
   src/i18n/          setup + locales/{en,si,ta}.json
   src/styles/        tokens.css  <- all colours, fonts, sizes
   public/fonts/      vendored woff2 + fonts.css
-apps/server/       Node + TypeScript + SQLite     (milestone 2)
+apps/server/       Node + TypeScript + SQLite: auth, sync, PDF, public quote page, admin CLI
 packages/shared/   types, zod schemas, money, IDs, quote numbers, policy
 assets/fonts/      vendored TTF + fonts-pdf.css (for server PDF)
   src/               variable source fonts
@@ -387,11 +414,11 @@ For a staging run that avoids Let's Encrypt rate limits, add
   number so the customer knows who to ask). A malformed or unknown token gives 404.
 - Limits (in `packages/shared/src/policy.ts`): 30 views a minute per link, 120 a minute per IP, and
   10 approve/decline taps an hour per IP. Over the limit gives 429 with `Retry-After`.
-- The customer's first answer is final. Repeating it is harmless; a different one is refused (409),
-  and a technician's stale copy can never undo it.
+- A customer's answer can be changed until the valid-until date, but only by the customer (see below).
+  A technician's stale unsynced copy can never overwrite it.
 - The page sends `no-store`, `noindex`, `no-referrer` and a strict Content-Security-Policy.
 
-**Changing your mind, revising and finishing**
+**Changing your mind, revising and finishing** (milestone 6)
 
 - A customer can **change their answer** (approve <-> decline) from the same link until the valid-until
   date. Once you mark the job **completed**, an approval is final and the page says so. Undoing the job
@@ -436,12 +463,134 @@ For a real deployment set `PUBLIC_ORIGIN=https://quotes.example.lk` in `.env` in
 
 ---
 
+## Service due and reminders (milestone 7)
+
+When a technician marks an approved job **completed**, a sheet asks when to follow up:
+
+- The suggestion comes from the work on the quote: AC items give **AC service in 6 months**, a quote
+  built from the *deep clean* template gives **12 months**, plumbing gives a **plumbing check in 12 months**.
+  The intervals are in `SERVICE_INTERVALS_MONTHS` in `packages/shared/src/policy.ts`.
+- The date is editable, and so is the kind of service. Changing the kind recalculates the date.
+  Untick the box to record the job with no reminder.
+- Month arithmetic keeps the day sensible: 31 August plus six months is 28 February, not 3 March.
+
+The **Due** tab lists everyone with an open reminder, soonest first:
+
+| State | Meaning | Look |
+|---|---|---|
+| **Overdue** | the date has passed | amber badge with a warning mark, "Overdue by 10 days" |
+| **Due soon** | within the next 30 days (`DUE_SOON_DAYS`) | amber badge, "In 20 days" |
+| **Later** | further away | grey badge |
+
+Amber always carries dark navy text, as the design asks. Overdue also has the warning mark so the
+two are not told apart by colour alone. The Due tab shows a count of overdue plus due soon.
+
+On each card:
+
+- **Send WhatsApp reminder** opens `wa.me/<number>?text=...` with a short message naming the customer,
+  you, the service and the date. The language is chosen at the top of the screen (English, Sinhala or
+  Tamil) and remembered on the phone. If the customer has no number, WhatsApp opens its own contact
+  picker. Tapping marks the card *reminded* and records when; the button then reads *Remind again*.
+- **Done** closes it (the customer was serviced). **Skip** closes it without a service.
+  Both show an **Undo** for a few seconds.
+- **Change date** moves it, for example when the customer asks for next month.
+
+Undoing the completed job also removes the reminder it created, so you never chase a service for
+work that was not done. Everything works offline and syncs later.
+
+> The wording of the Sinhala and Tamil reminders and screens was written by the developer, not a
+> native speaker. Have a Sinhala and a Tamil speaker read `packages/shared/src/doc-strings.ts`
+> (customer-facing messages) and the `due` block of `apps/web/src/i18n/locales/` before launch.
+
+---
+
+## Running it for real (production)
+
+Build everything, then start the one Node process (Caddy, above, serves the web files and
+forwards `/api`, `/q` and `/q-assets` to it):
+
+```bash
+cp .env.example .env
+npm ci
+npx playwright install --with-deps chromium
+npm run build
+```
+
+Edit `.env` on the server:
+
+```ini
+NODE_ENV=production
+HOST=127.0.0.1
+PORT=8080
+PUBLIC_ORIGIN=https://quotes.example.lk
+# Required. Generate one:  node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+JWT_SECRET=
+# Caddy is the one proxy in front of Node. Keep this at 1 and keep port 8080 closed
+# to the internet, or a caller could fake their IP and dodge the public-link limits.
+TRUST_PROXY_HOPS=1
+```
+
+Then run it. `/etc/systemd/system/quote.service`:
+
+```ini
+[Unit]
+Description=Quote app
+After=network.target
+
+[Service]
+WorkingDirectory=/srv/quote
+ExecStart=/usr/bin/npm run start
+Restart=always
+User=quote
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable --now quote
+```
+
+Reset a PIN on the server: `npm run admin:prod --workspace=apps/server -- reset-pin 0771234567`.
+
+To move a customer to a paid plan later: `... -- set-plan 0771234567 pro` (there is no payment
+integration yet; this only flips the field).
+
+---
+
+## Tests
+
+The checks drive a real browser at phone size and the real API. Start both servers (the second
+setting lifts the 5-accounts-an-hour limit, which the tests would otherwise hit):
+
+```powershell
+$env:REGISTER_RATE_MAX = '1000'; npm run dev:server
+```
+
+```powershell
+npm run dev
+```
+
+Then in a third window:
+
+```powershell
+npm run test:e2e
+```
+
+It runs date maths, the server (PDF, public page, expiry, rate limits), price list, quote builder,
+sending and approval, customers and jobs, and service due, and prints one line per suite.
+
+---
+
 ## Scripts
 
 | Command | What |
 |---|---|
 | `npm run dev` | web app on <http://localhost:5173> |
-| `npm run dev:server` | API server (milestone 2) |
+| `npm run dev:server` | API server with reload, on <http://localhost:8080> |
+| `npm run start` | run the built API server (production) |
+| `npm run admin --workspace=apps/server -- <cmd>` | reset a PIN, unlock, set plan, list |
+| `npm run test:e2e` | every automated check (see Tests) |
 | `npm run build` | build everything |
 | `npm run typecheck` | TypeScript across all workspaces |
 | `npm run tunnel` | free Cloudflare quick tunnel for testing the customer page |

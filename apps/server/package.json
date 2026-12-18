@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "start": "node dist/index.js",
-    "build": "tsc -p tsconfig.json",
-    "admin": "tsx src/admin.ts"
+    "start": "node --conditions=qg-dist dist/index.js",
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').copyFileSync('src/db/schema.sql','dist/db/schema.sql')\"",
+    "admin": "tsx src/admin.ts",
+    "admin:prod": "node --conditions=qg-dist dist/admin.js"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

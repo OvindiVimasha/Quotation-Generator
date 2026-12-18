@@ -10,7 +10,7 @@ page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|net:
 await page.addInitScript(() => { window.__opened = []; window.__printed = 0; window.open = (u) => { window.__opened.push(String(u)); return null; }; window.print = () => { window.__printed++; }; });
 let pass = 0, fail = 0;
 const ok = (c, m, x = '') => { c ? pass++ : fail++; console.log((c ? '  PASS ' : '  FAIL ') + m + (c ? '' : '  ' + x)); };
-const nav = (i) => page.locator('.nav-link').nth(i).click();
+const nav = (i) => page.locator(`a.nav-link[href="${['/', '/customers', '/prices', '/settings'][i]}"]`).click(); // 0 quotes, 1 customers, 2 prices, 3 settings
 const phone = '070' + String(Math.floor(1000000 + Math.random() * 8999999)), PIN = '482913';
 const dexieCount = (store) => page.evaluate(async (s) => (await (await import('/src/db/schema.ts')).db.table(s).toArray()).filter((r) => !r.deletedAt).length, store);
 
@@ -134,7 +134,7 @@ await page.screenshot({ path: 'spike/out/share-si.png', fullPage: true });
 await page.getByRole('button', { name: /← Back|← ආපසු/ }).first().click().catch(() => {});
 
 console.log('\n== customer opens the link on another phone ==');
-const cust = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const cust = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, extraHTTPHeaders: { 'x-forwarded-for': `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.9` } });
 const cp = await cust.newPage();
 const r1 = await cp.goto(link.replace(/^https?:\/\/[^/]+/, W));
 ok(r1.status() === 200, 'public page opens with no login');

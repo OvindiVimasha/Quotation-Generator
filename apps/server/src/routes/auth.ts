@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { checkPin, uuidv7, PIN_LENGTH, type Lang, type Trade } from '@qg/shared';
 import { getDb } from '../db/index.js';
+import { env } from '../lib/env.js';
 import { normalizePhone, formatPhoneLocal } from '../lib/phone.js';
 import {
   hashPin, verifyPin, signToken, verifyToken,
@@ -48,7 +49,7 @@ export async function authRoutes(app: FastifyInstance) {
    * identity. That is an accepted trade-off for "no paid APIs".
    */
   app.post('/api/auth/register', {
-    config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    config: { rateLimit: { max: env.registerRateMax, timeWindow: '1 hour' } },
   }, async (req, reply) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {

@@ -47,6 +47,19 @@ export const env = {
   jwtSecret: required('JWT_SECRET', 'dev-only-insecure-secret-change-me'),
   /** Public origin, used to build the customer's quote link. */
   publicOrigin: process.env['PUBLIC_ORIGIN'] ?? 'http://localhost:5173',
+  /**
+   * New accounts allowed per hour from one IP. Leave at 5 in production; the
+   * automated tests make dozens of accounts and set REGISTER_RATE_MAX=1000.
+   */
+  /**
+   * How many reverse proxies sit in front of Node (Caddy = 1). The client's
+   * IP is taken from X-Forwarded-For counting from the RIGHT by this many
+   * hops, so a caller cannot dodge the per-IP limits on the public quote
+   * links by sending their own X-Forwarded-For. Keep Node's port closed to
+   * the internet so nothing can reach it except through the proxy.
+   */
+  trustProxyHops: Number(process.env['TRUST_PROXY_HOPS'] ?? 1),
+  registerRateMax: Number(process.env['REGISTER_RATE_MAX'] ?? 5),
 } as const;
 
 export const isProd = env.nodeEnv === 'production';

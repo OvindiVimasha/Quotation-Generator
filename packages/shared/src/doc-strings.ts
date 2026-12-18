@@ -19,6 +19,8 @@ export interface DocStrings {
   /** WhatsApp message to the customer. {customer} {number} {who} {total} {link} */
   waQuote: string;
   /** "You can change your answer until {date}." */
+  /** Service reminder. {customer} {who} {service} {date} */
+  waReminder: string; svcAc: string; svcAcDeep: string; svcPlumbing: string; svcOther: string;
   changeHint: string; approveInstead: string; declineInstead: string; lockedHint: string;
 }
 
@@ -38,6 +40,8 @@ export const DOC_STRINGS: Record<Lang, DocStrings> = {
     failed: 'Something went wrong. Please try again.',
     confirmDecline: 'Decline this quote?', pleaseWait: 'Please wait…',
     reviewPrompt: 'Please review this quote, then tap Approve or Decline.',
+    waReminder: 'Hello {customer}, this is {who}. Your {service} is due around {date}. Reply here and we will book a time that suits you.',
+    svcAc: 'AC service', svcAcDeep: 'AC deep clean', svcPlumbing: 'plumbing check', svcOther: 'service',
     changeHint: 'You can change your answer until {date}.', approveInstead: 'Approve instead', declineInstead: 'Decline instead',
     lockedHint: 'The work has been completed, so this answer can no longer be changed.',
     waQuote: 'Hello {customer}, here is your quote {number} from {who}: {total}. You can view it and approve it here: {link}',
@@ -57,6 +61,8 @@ export const DOC_STRINGS: Record<Lang, DocStrings> = {
     failed: 'යම් දෝෂයක් සිදු විය. නැවත උත්සාහ කරන්න.',
     confirmDecline: 'මෙම මිල ගණන ප්‍රතික්ෂේප කරන්නද?', pleaseWait: 'කරුණාකර රැඳී සිටින්න…',
     reviewPrompt: 'කරුණාකර මෙම මිල ගණන පරීක්ෂා කර අනුමත කරන්න හෝ ප්‍රතික්ෂේප කරන්න.',
+    waReminder: 'ආයුබෝවන් {customer}, මෙය {who}. ඔබේ {service} {date} දිනට පමණ කල් පිරේ. ඔබට ගැලපෙන වේලාවක් වෙන් කිරීමට මෙහිම පිළිතුරු දෙන්න.',
+    svcAc: 'වායු සමීකරණ සේවාව', svcAcDeep: 'වායු සමීකරණ ගැඹුරු පිරිසිදු කිරීම', svcPlumbing: 'ජල නල පරීක්ෂාව', svcOther: 'සේවාව',
     changeHint: 'ඔබට {date} දක්වා ඔබේ පිළිතුර වෙනස් කළ හැක.', approveInstead: 'ඒ වෙනුවට අනුමත කරන්න', declineInstead: 'ඒ වෙනුවට ප්‍රතික්ෂේප කරන්න',
     lockedHint: 'වැඩය අවසන් කර ඇති බැවින් මෙම පිළිතුර තවදුරටත් වෙනස් කළ නොහැක.',
     waQuote: 'ආයුබෝවන් {customer}, {who} වෙතින් ඔබේ මිල ගණන {number}: {total}. එය බලා අනුමත කිරීමට: {link}',
@@ -76,6 +82,8 @@ export const DOC_STRINGS: Record<Lang, DocStrings> = {
     failed: 'ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.',
     confirmDecline: 'இந்த மேற்கோளை நிராகரிக்கவா?', pleaseWait: 'காத்திருக்கவும்…',
     reviewPrompt: 'இந்த மேற்கோளைப் பார்த்து ஒப்புக்கொள்ளவும் அல்லது நிராகரிக்கவும்.',
+    waReminder: 'வணக்கம் {customer}, இது {who}. உங்கள் {service} {date} அளவில் செய்யவேண்டிய நேரம். உங்களுக்கு ஏற்ற நேரத்தை ஒதுக்க இங்கே பதிலளிக்கவும்.',
+    svcAc: 'குளிரூட்டி சேவை', svcAcDeep: 'குளிரூட்டி ஆழமான சுத்தம்', svcPlumbing: 'குழாய் பரிசோதனை', svcOther: 'சேவை',
     changeHint: '{date} வரை உங்கள் பதிலை மாற்றலாம்.', approveInstead: 'அதற்குப் பதிலாக ஒப்புக்கொள்', declineInstead: 'அதற்குப் பதிலாக நிராகரி',
     lockedHint: 'வேலை முடிந்துவிட்டதால் இந்தப் பதிலை இனி மாற்ற முடியாது.',
     waQuote: 'வணக்கம் {customer}, {who} அனுப்பிய உங்கள் மேற்கோள் {number}: {total}. பார்த்து ஒப்புக்கொள்ள: {link}',

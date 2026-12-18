@@ -14,7 +14,7 @@ const nav = (href) => page.locator(`a.nav-link[href="${href}"]`).click();
 const phone = '070' + String(Math.floor(1000000 + Math.random() * 8999999)), PIN = '482913';
 const synced = async () => { await page.evaluate(async () => (await import('/src/sync/engine.ts')).trySync()); await page.waitForFunction(() => !document.querySelector('[data-testid=not-synced]'), null, { timeout: 25000 }); };
 const customerAnswers = async (link, ...clicks) => {
-  const c = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true });
+  const c = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, extraHTTPHeaders: { 'x-forwarded-for': `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7` } });
   const p = await c.newPage(); p.on('dialog', (d) => d.accept());
   await p.goto(link.replace(/^https?:\/\/[^/]+/, W));
   for (const sel of clicks) { await p.locator(sel).click(); await p.waitForLoadState('load'); await p.waitForTimeout(600); }
@@ -61,12 +61,14 @@ ok(true, 'quote ' + num1 + ' approved by the customer');
 console.log('\n== completed job ==');
 ok(await page.getByTestId('complete').isVisible(), '"Mark job completed" shows on an approved quote');
 await page.getByTestId('complete').click();
+await page.getByTestId('confirm-complete').click();
 await page.getByTestId('job-done').waitFor();
 ok((await page.getByTestId('job-done').innerText()).includes('Job completed on'), 'job marked completed with the date');
 await page.getByText('Undo').click();
 await page.getByTestId('complete').waitFor();
 ok(true, 'undo brings the button back');
 await page.getByTestId('complete').click();
+await page.getByTestId('confirm-complete').click();
 await page.getByTestId('job-done').waitFor();
 ok(await page.evaluate(async () => (await (await import('/src/db/schema.ts')).db.jobs.toArray()).filter((j) => !j.deletedAt).length) === 1, 'exactly one live job');
 await page.waitForTimeout(500);

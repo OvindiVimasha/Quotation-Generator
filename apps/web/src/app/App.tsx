@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from './AppShell';
+import { DueScreen } from '../features/due/DueScreen';
 import { CustomerListScreen, CustomerDetailScreen } from '../features/customers/CustomerScreens';
 import { ProfileCard } from '../features/settings/ProfileCard';
 import { LanguagePicker } from './LanguagePicker';
@@ -49,6 +50,7 @@ function Routed() {
           <Route path="/" element={<QuoteListScreen />} />
           <Route path="/quotes/new" element={<BuilderRoute />} />
           <Route path="/quotes/:id" element={<BuilderRoute />} />
+          <Route path="/due" element={<DueScreen />} />
           <Route path="/customers" element={<CustomerListScreen />} />
           <Route path="/customers/:id" element={<CustomerDetailScreen />} />
           <Route path="/settings" element={<Home />} />

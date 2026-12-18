@@ -24,8 +24,13 @@ export async function completeJob(technicianId: string, quoteId: string, custome
   return job;
 }
 
-/** For a tap by mistake. */
+/**
+ * For a tap by mistake. The follow-up reminders that job created go with it,
+ * so no one is reminded about work that was never done.
+ */
 export async function undoJob(jobId: string): Promise<void> {
+  const dues = await db.serviceDues.filter((d) => d.jobId === jobId && d.deletedAt == null).toArray();
+  for (const d of dues) await deleteLocal('serviceDues', d.id);
   await deleteLocal('jobs', jobId);
   void trySync();
 }

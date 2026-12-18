@@ -16,7 +16,7 @@ await page.locator('input[autocomplete=name]').fill('Perera');
 await page.getByRole('button', { name: 'Both' }).click();
 await page.locator('input.pin-input').fill('482913');
 await page.locator('button[type=submit]').click();
-await page.getByRole('link', { name: 'Price list' }).click();
+await page.locator('a.nav-link[href="/prices"]').click();
 await page.waitForURL('**/prices');
 
 console.log('\n== empty state ==');
@@ -82,7 +82,7 @@ await page.getByText('You already have all the ready-made items.').waitFor();
 ok(true, 'second tap adds nothing');
 
 console.log('\n== syncs to the server ==');
-await page.getByRole('link', { name: 'Home' }).click();
+await page.locator('a.nav-link[href="/settings"]').click();
 await page.getByRole('button', { name: 'Sync now' }).click();
 await page.waitForFunction(() => /All changes saved/.test(document.body.innerText), null, { timeout: 15000 });
 ok(true, 'sync completes with nothing pending');

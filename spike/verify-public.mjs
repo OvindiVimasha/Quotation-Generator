@@ -3,7 +3,12 @@
  * expiry and rate limits. Needs `npm run dev:server` running on :8080.
  */
 import { execFileSync } from 'node:child_process';
-const API = 'http://127.0.0.1:8080';
+const API = process.env.API ?? 'http://127.0.0.1:8080';
+// A fresh client IP per run (the server counts the rightmost X-Forwarded-For
+// entry), so the deliberate rate-limit hammering below never carries over.
+const XFF = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+const realFetch = globalThis.fetch;
+globalThis.fetch = (u, o = {}) => realFetch(u, { ...o, headers: { ...(o.headers ?? {}), 'x-forwarded-for': XFF } });
 let pass = 0, fail = 0;
 const ok = (c, m, x = '') => { c ? pass++ : fail++; console.log((c ? '  PASS ' : '  FAIL ') + m + (c ? '' : '  ' + x)); };
 const j = async (path, opts = {}) => { const r = await fetch(API + path, opts); let b = null; try { b = await r.clone().json(); } catch {} return { r, b }; };

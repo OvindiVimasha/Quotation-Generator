@@ -15,7 +15,9 @@ import { getPublicOrigin } from '../auth/api';
 import { trySync } from '../../sync/engine';
 import { publicLink, whatsappUrl } from './share';
 import { createRevisedCopy, reopenQuote, loadRevisionLinks, PlanLimitError } from './store';
-import { loadJobForQuote, completeJob, undoJob } from '../jobs/store';
+import { loadJobForQuote, undoJob } from '../jobs/store';
+import { CompleteJobSheet } from '../jobs/CompleteJobSheet';
+import { kindLabel } from '../due/store';
 
 const LANGS: [Lang, string][] = [['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']];
 
@@ -31,7 +33,7 @@ interface Props {
  * WhatsApp, and the customer's answer.
  */
 export function SharePanel({ quoteId, customer, busy }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { technician } = useAuth();
   const navigate = useNavigate();
   const quote = useLiveQuery(() => db.quotes.get(quoteId), [quoteId]);
@@ -41,6 +43,11 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
   );
   const job = useLiveQuery(() => loadJobForQuote(quoteId), [quoteId]);
   const links = useLiveQuery(() => loadRevisionLinks(technician?.id ?? '', quoteId), [quoteId, technician?.id]);
+  const dueForJob = useLiveQuery(
+    async () => (job ? (await db.serviceDues.filter((d) => d.jobId === job.id && d.deletedAt == null).toArray())[0] : undefined),
+    [job?.id],
+  );
+  const [completing, setCompleting] = useState(false);
   const [lang, setLang] = useState<Lang | null>(null);
   const [origin, setOrigin] = useState(() => localStorage.getItem('qg.publicOrigin') ?? window.location.origin);
   const [note, setNote] = useState<string | null>(null);
@@ -207,10 +214,18 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
             job ? (
               <div className="result-note is-ok" data-testid="job-done">
                 {t('share.jobDone', { date: formatDateDMY(job.completedAt) })}
+                {dueForJob && (
+                  <div className="small" data-testid="job-next">
+                    {t('share.nextService', {
+                      kind: kindLabel(dueForJob.kind, i18n.language as Lang),
+                      date: dueForJob.dueDate.split('-').reverse().join('/'),
+                    })}
+                  </div>
+                )}
                 <button className="link-btn" onClick={() => void undoJob(job.id)}>{t('share.jobUndo')}</button>
               </div>
             ) : (
-              <button className="btn-primary" onClick={() => void completeJob(technician!.id, quoteId, quote.customerId)} data-testid="complete">
+              <button className="btn-primary" onClick={() => setCompleting(true)} data-testid="complete">
                 {t('share.completeJob')}
               </button>
             )
@@ -220,6 +235,10 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
         </div>
       )}
       {note && <div className="notice" role="status">{note}</div>}
+      {completing && (
+        <CompleteJobSheet technicianId={technician.id} trade={technician.trade} quoteId={quoteId}
+          customerId={quote.customerId} onClose={() => setCompleting(false)} />
+      )}
 
       {/* Rendered only for the phone's print dialog (see quotes.css). */}
       {createPortal(
