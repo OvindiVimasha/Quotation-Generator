@@ -184,7 +184,18 @@
     "errors": {
       "nameRequired": "Please enter a name.",
       "phoneInvalid": "That does not look like a Sri Lankan phone number."
-    }
+    },
+    "noPhone": "No phone",
+    "counts": "{{quotes}} quotes · {{jobs}} jobs",
+    "address": "Address",
+    "notes": "Notes",
+    "whatsapp": "Open WhatsApp chat",
+    "quotesTitle": "Quotes",
+    "jobsTitle": "Completed jobs",
+    "noQuotes": "No quotes for this customer yet.",
+    "noJobs": "No completed jobs yet.",
+    "jobDone": "Completed {{date}}",
+    "savedNote": "Saved. Quotes you already made keep the name and phone they were sent with."
   },
   "profile": {
     "title": "Business details",
@@ -226,6 +237,16 @@
     "approvedBy": "Approved by {{name}} on {{date}}",
     "declinedOn": "Declined on {{date}}",
     "expired": "The customer link has expired.",
-    "linkWarn": "The customer will only be able to open the link after this quote has synced."
+    "linkWarn": "The customer will only be able to open the link after this quote has synced.",
+    "revisedFrom": "Revised copy of",
+    "revisedAs": "Revised as",
+    "reopen": "Reopen so the customer can answer again",
+    "reopenHint": "The customer can use the same link again until the valid-until date.",
+    "reopenExpired": "The valid-until date has passed. Make a revised copy instead.",
+    "jobDone": "Job completed on {{date}}",
+    "jobUndo": "Undo",
+    "completeJob": "Mark job completed",
+    "revise": "Create revised copy",
+    "reviseHint": "Makes a new draft with the same customer and items. The original stays as it is."
   }
 }

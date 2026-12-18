@@ -115,7 +115,9 @@ export async function publicRoutes(app: FastifyInstance) {
     const lang = pickLang(req.query.lang, bundle.quote.lang);
     if (found.kind === 'expired') return page(reply, 410, problem(lang, 'expired', techContact(found.row)));
 
-    return page(reply, 200, webHtml(bundle, { lang, token, state: stateOf(bundle.quote.status), fontBase: FONT_BASE }));
+    return page(reply, 200, webHtml(bundle, {
+      lang, token, state: stateOf(bundle.quote.status), fontBase: FONT_BASE, locked: bundle.jobCompleted,
+    }));
   });
 
   // ---- the PDF for the customer ----------------------------------------
@@ -149,10 +151,16 @@ export async function publicRoutes(app: FastifyInstance) {
     const row = found.row;
     const want = action === 'approve' ? 'approved' : 'declined';
 
-    // The customer's first answer is final. Repeating the same answer is a
-    // harmless no-op (double tap, slow network); a different one is refused.
+    // A customer may change their answer until the valid-until date (the
+    // lookup above already refused expired links) - unless the technician
+    // has marked the job completed, which makes an approval final.
+    // Repeating the same answer is a harmless no-op (double tap, slow network).
+    if (row.status === want) return reply.send({ status: row.status });
     if (row.status === 'approved' || row.status === 'declined') {
-      return reply.code(row.status === want ? 200 : 409).send({ status: row.status });
+      const done = db
+        .prepare('SELECT 1 FROM job WHERE quote_id = ? AND technician_id = ? AND deleted_at IS NULL')
+        .get(row.id, row.technician_id);
+      if (done) return reply.code(409).send({ status: row.status, locked: true });
     }
 
     const now = Date.now();
@@ -161,6 +169,7 @@ export async function publicRoutes(app: FastifyInstance) {
     db.transaction(() => {
       const seq = nextSeq(db, row.technician_id);
       db.prepare(
+        // Changing the answer clears the other one's fields.
         `UPDATE quote SET status = ?, approved_at = ?, approved_name = ?, declined_at = ?,
                 updated_at = ?, server_seq = ? WHERE id = ?`,
       ).run(

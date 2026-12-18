@@ -23,12 +23,12 @@ await page.locator('.trade-btn').nth(2).click();
 await page.locator('input.pin-input').fill(PIN);
 await page.locator('button[type=submit]').click();
 await page.locator('.nav-link').nth(1).waitFor();
-await nav(1);
+await nav(2);
 await page.locator('.empty-actions .btn-primary').first().click();
 await page.waitForSelector('.item');
 
 console.log('\n== business profile + logo ==');
-await nav(2);
+await nav(3);
 await page.locator('.profile-card input.field-input').nth(1).fill('Cool Care Lanka');
 await page.locator('.profile-card input[type=tel]').fill('077 111 2222');
 // a real 40x40 PNG made in the page, uploaded through the file input

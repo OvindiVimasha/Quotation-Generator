@@ -60,6 +60,27 @@ export class QuoteDb extends Dexie {
       serviceDues: 'id, _dirty, technicianId, customerId, dueDate, status, deletedAt',
       meta: 'key',
     });
+
+    // v2: quotes gained a customer snapshot, a revised-from link and a reopen
+    // stamp. No new indexes, but quotes already on the phone get the
+    // customer's CURRENT details as their snapshot so a later edit of the
+    // customer cannot change them. (Not marked dirty: the server did the
+    // same backfill for its own copy.)
+    this.version(2)
+      .stores({})
+      .upgrade(async (tx) => {
+        const byId = new Map<string, { name: string; phone: string | null }>();
+        for (const c of await tx.table('customers').toArray()) byId.set(c.id, c);
+        await tx.table('quotes').toCollection().modify((q: Record<string, unknown>) => {
+          if (q['customerName'] === undefined) {
+            const c = q['customerId'] ? byId.get(q['customerId'] as string) : undefined;
+            q['customerName'] = c?.name ?? null;
+            q['customerPhone'] = c?.phone ?? null;
+          }
+          q['revisedFromId'] ??= null;
+          q['reopenedAt'] ??= null;
+        });
+      });
   }
 }
 

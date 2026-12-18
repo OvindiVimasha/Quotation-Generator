@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -13,6 +14,8 @@ import { useAuth } from '../auth/AuthContext';
 import { getPublicOrigin } from '../auth/api';
 import { trySync } from '../../sync/engine';
 import { publicLink, whatsappUrl } from './share';
+import { createRevisedCopy, reopenQuote, loadRevisionLinks, PlanLimitError } from './store';
+import { loadJobForQuote, completeJob, undoJob } from '../jobs/store';
 
 const LANGS: [Lang, string][] = [['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']];
 
@@ -30,11 +33,14 @@ interface Props {
 export function SharePanel({ quoteId, customer, busy }: Props) {
   const { t } = useTranslation();
   const { technician } = useAuth();
+  const navigate = useNavigate();
   const quote = useLiveQuery(() => db.quotes.get(quoteId), [quoteId]);
   const lines = useLiveQuery(
     () => db.quoteLines.where('quoteId').equals(quoteId).filter((l) => l.deletedAt === null).sortBy('sortIndex'),
     [quoteId],
   );
+  const job = useLiveQuery(() => loadJobForQuote(quoteId), [quoteId]);
+  const links = useLiveQuery(() => loadRevisionLinks(technician?.id ?? '', quoteId), [quoteId, technician?.id]);
   const [lang, setLang] = useState<Lang | null>(null);
   const [origin, setOrigin] = useState(() => localStorage.getItem('qg.publicOrigin') ?? window.location.origin);
   const [note, setNote] = useState<string | null>(null);
@@ -83,7 +89,8 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
 
   async function send() {
     const url = whatsappUrl({
-      phone: customer?.phone ?? null, lang: msgLang, customerName: customer?.name ?? null,
+      phone: customer?.phone ?? quote!.customerPhone ?? null, lang: msgLang,
+      customerName: quote!.customerName ?? customer?.name ?? null,
       number: quote!.number, who, totalCents: quote!.totalCents, link,
     });
     // Open WhatsApp straight from the tap (browsers block it otherwise),
@@ -92,6 +99,15 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
     if (quote!.status === 'draft') {
       await patchLocal('quotes', quoteId, { status: 'sent', sentAt: Date.now(), lang: msgLang });
       void trySync();
+    }
+  }
+
+  async function revise() {
+    try {
+      const copy = await createRevisedCopy(technician!.id, technician!.plan, quoteId);
+      navigate(`/quotes/${copy.id}`);
+    } catch (e) {
+      setNote(e instanceof PlanLimitError ? t('quotes.limit.title') + '. ' + t('quotes.limit.body', { limit: 5 }) : t('auth.errors.generic'));
     }
   }
 
@@ -126,6 +142,15 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
         <div className="muted small">{t('share.sentOn', { date: formatDateDMY(quote.sentAt) })}</div>
       )}
       {expired && quote.status !== 'approved' && <div className="form-error">{t('share.expired')}</div>}
+
+      {(links?.from || (links?.copies.length ?? 0) > 0) && (
+        <div className="muted small revision-links">
+          {links?.from && <div>{t('share.revisedFrom')} <Link to={`/quotes/${links.from.id}`}>{links.from.number}</Link></div>}
+          {links?.copies.map((c) => (
+            <div key={c.id}>{t('share.revisedAs')} <Link to={`/quotes/${c.id}`}>{c.number}</Link></div>
+          ))}
+        </div>
+      )}
 
       <div className="field-label" style={{ marginTop: 'var(--s-3)' }}>{t('share.language')}</div>
       <div className="seg seg-3">
@@ -166,6 +191,34 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
         <div className="muted small">{t('share.printHint')}</div>
         <button className="btn-secondary" disabled={rejected} onClick={() => void copy()}>{t('share.copyLink')}</button>
       </div>
+
+      {/* ---- follow-ups on a quote that has gone out ---- */}
+      {quote.status !== 'draft' && (
+        <div className="share-actions share-more">
+          {quote.status === 'declined' && (
+            <>
+              <button className="btn-secondary" disabled={expired} onClick={() => void reopenQuote(quoteId)} data-testid="reopen">
+                {t('share.reopen')}
+              </button>
+              <div className="muted small">{expired ? t('share.reopenExpired') : t('share.reopenHint')}</div>
+            </>
+          )}
+          {quote.status === 'approved' && (
+            job ? (
+              <div className="result-note is-ok" data-testid="job-done">
+                {t('share.jobDone', { date: formatDateDMY(job.completedAt) })}
+                <button className="link-btn" onClick={() => void undoJob(job.id)}>{t('share.jobUndo')}</button>
+              </div>
+            ) : (
+              <button className="btn-primary" onClick={() => void completeJob(technician!.id, quoteId, quote.customerId)} data-testid="complete">
+                {t('share.completeJob')}
+              </button>
+            )
+          )}
+          <button className="btn-secondary" onClick={() => void revise()} data-testid="revise">{t('share.revise')}</button>
+          <div className="muted small">{t('share.reviseHint')}</div>
+        </div>
+      )}
       {note && <div className="notice" role="status">{note}</div>}
 
       {/* Rendered only for the phone's print dialog (see quotes.css). */}
@@ -175,7 +228,7 @@ export function SharePanel({ quoteId, customer, busy }: Props) {
           number={quote.number}
           createdAt={quote.createdAt}
           validUntil={quote.validUntil}
-          customerName={customer?.name ?? null}
+          customerName={quote.customerName ?? customer?.name ?? null}
           note={quote.note}
           discountKind={quote.discountKind}
           discountValue={quote.discountValue}

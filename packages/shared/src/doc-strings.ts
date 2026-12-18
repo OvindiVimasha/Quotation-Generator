@@ -18,6 +18,8 @@ export interface DocStrings {
   confirmDecline: string; pleaseWait: string; reviewPrompt: string;
   /** WhatsApp message to the customer. {customer} {number} {who} {total} {link} */
   waQuote: string;
+  /** "You can change your answer until {date}." */
+  changeHint: string; approveInstead: string; declineInstead: string; lockedHint: string;
 }
 
 export const DOC_STRINGS: Record<Lang, DocStrings> = {
@@ -36,6 +38,8 @@ export const DOC_STRINGS: Record<Lang, DocStrings> = {
     failed: 'Something went wrong. Please try again.',
     confirmDecline: 'Decline this quote?', pleaseWait: 'Please wait…',
     reviewPrompt: 'Please review this quote, then tap Approve or Decline.',
+    changeHint: 'You can change your answer until {date}.', approveInstead: 'Approve instead', declineInstead: 'Decline instead',
+    lockedHint: 'The work has been completed, so this answer can no longer be changed.',
     waQuote: 'Hello {customer}, here is your quote {number} from {who}: {total}. You can view it and approve it here: {link}',
   },
   si: {
@@ -53,6 +57,8 @@ export const DOC_STRINGS: Record<Lang, DocStrings> = {
     failed: 'යම් දෝෂයක් සිදු විය. නැවත උත්සාහ කරන්න.',
     confirmDecline: 'මෙම මිල ගණන ප්‍රතික්ෂේප කරන්නද?', pleaseWait: 'කරුණාකර රැඳී සිටින්න…',
     reviewPrompt: 'කරුණාකර මෙම මිල ගණන පරීක්ෂා කර අනුමත කරන්න හෝ ප්‍රතික්ෂේප කරන්න.',
+    changeHint: 'ඔබට {date} දක්වා ඔබේ පිළිතුර වෙනස් කළ හැක.', approveInstead: 'ඒ වෙනුවට අනුමත කරන්න', declineInstead: 'ඒ වෙනුවට ප්‍රතික්ෂේප කරන්න',
+    lockedHint: 'වැඩය අවසන් කර ඇති බැවින් මෙම පිළිතුර තවදුරටත් වෙනස් කළ නොහැක.',
     waQuote: 'ආයුබෝවන් {customer}, {who} වෙතින් ඔබේ මිල ගණන {number}: {total}. එය බලා අනුමත කිරීමට: {link}',
   },
   ta: {
@@ -70,6 +76,8 @@ export const DOC_STRINGS: Record<Lang, DocStrings> = {
     failed: 'ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.',
     confirmDecline: 'இந்த மேற்கோளை நிராகரிக்கவா?', pleaseWait: 'காத்திருக்கவும்…',
     reviewPrompt: 'இந்த மேற்கோளைப் பார்த்து ஒப்புக்கொள்ளவும் அல்லது நிராகரிக்கவும்.',
+    changeHint: '{date} வரை உங்கள் பதிலை மாற்றலாம்.', approveInstead: 'அதற்குப் பதிலாக ஒப்புக்கொள்', declineInstead: 'அதற்குப் பதிலாக நிராகரி',
+    lockedHint: 'வேலை முடிந்துவிட்டதால் இந்தப் பதிலை இனி மாற்ற முடியாது.',
     waQuote: 'வணக்கம் {customer}, {who} அனுப்பிய உங்கள் மேற்கோள் {number}: {total}. பார்த்து ஒப்புக்கொள்ள: {link}',
   },
 };

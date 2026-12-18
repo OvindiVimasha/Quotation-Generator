@@ -23,7 +23,7 @@ await page.locator('.trade-btn').nth(2).click();
 await page.locator('input.pin-input').fill(PIN);
 await page.locator('button[type=submit]').click();
 await page.locator('.nav-link').nth(1).waitFor();
-await nav(1);
+await nav(2);
 await page.locator('.empty-actions .btn-primary').first().click();
 await page.waitForSelector('.item');
 await nav(0);
@@ -134,7 +134,7 @@ ok((pull.changes.customer || []).length === 1 && pull.changes.customer[0].phone 
 ok(pull.quotaUsed === 2, 'server counts 2 of 5');
 
 console.log('\n== snapshot: editing the price list does not change an old quote ==');
-await nav(1);
+await nav(2);
 await page.locator('.item-main', { hasText: 'Split AC general service' }).click();
 await page.locator('.sheet input[inputmode=decimal]').fill('9999');
 await page.locator('.sheet button[type=submit]').click();

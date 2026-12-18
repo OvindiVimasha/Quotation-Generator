@@ -18,10 +18,13 @@ export interface QuoteBundle {
   lines: { name: string; unit: string; unitPriceCents: number; qtyMilli: number; lineTotalCents: number }[];
   technician: { name: string; businessName: string | null; phone: string; logoDataUrl: string | null };
   customer: { name: string; phone: string | null } | null;
+  /** True once the technician has marked the job completed. */
+  jobCompleted: boolean;
 }
 
 interface QuoteRow {
-  id: string; technician_id: string; customer_id: string | null; number: string; status: string; lang: Lang;
+  id: string; technician_id: string; customer_id: string | null; customer_name: string | null;
+  customer_phone: string | null; number: string; status: string; lang: Lang;
   discount_kind: 'pct' | 'flat'; discount_value: number; subtotal_cents: number; discount_cents: number;
   total_cents: number; note: string | null; valid_until: number; public_token: string; created_at: number;
   approved_at: number | null; approved_name: string | null; declined_at: number | null;
@@ -68,10 +71,17 @@ export function bundleFromRow(db: DB, q: QuoteRow): QuoteBundle {
       name: tech.name, businessName: tech.business_name,
       phone: formatPhoneLocal(tech.public_phone ?? tech.phone), logoDataUrl: tech.logo_data_url,
     },
-    customer: cust ? { name: cust.name, phone: cust.phone } : null,
+    // The snapshot taken when the quote was saved, so renaming a customer
+    // later never rewrites a quote they already have.
+    customer: q.customer_name != null
+      ? { name: q.customer_name, phone: q.customer_phone }
+      : cust ? { name: cust.name, phone: cust.phone } : null,
+    jobCompleted: !!db
+      .prepare('SELECT 1 FROM job WHERE quote_id = ? AND technician_id = ? AND deleted_at IS NULL')
+      .get(q.id, q.technician_id),
   };
 }
 
-export const QUOTE_COLUMNS = `id, technician_id, customer_id, number, status, lang, discount_kind, discount_value,
+export const QUOTE_COLUMNS = `id, technician_id, customer_id, customer_name, customer_phone, number, status, lang, discount_kind, discount_value,
   subtotal_cents, discount_cents, total_cents, note, valid_until, public_token, created_at,
   approved_at, approved_name, declined_at`;

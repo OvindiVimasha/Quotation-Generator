@@ -18,7 +18,7 @@ Sinhala, Tamil and English. Built to work in a basement with no signal.
 | 3 | Price list + AC/plumbing templates | **done** |
 | 4 | Quote builder, fully offline | **done** |
 | 5 | Autosave, server PDF, WhatsApp send, public approval page | **done** |
-| 6 | Customer + job history | |
+| 6 | Customers, job history, revised copies, reopen / change answer | **done** |
 | 7 | Service-due list + reminders | |
 
 ---
@@ -390,6 +390,22 @@ For a staging run that avoids Let's Encrypt rate limits, add
 - The customer's first answer is final. Repeating it is harmless; a different one is refused (409),
   and a technician's stale copy can never undo it.
 - The page sends `no-store`, `noindex`, `no-referrer` and a strict Content-Security-Policy.
+
+**Changing your mind, revising and finishing**
+
+- A customer can **change their answer** (approve <-> decline) from the same link until the valid-until
+  date. Once you mark the job **completed**, an approval is final and the page says so. Undoing the job
+  unlocks it again.
+- **Reopen** a declined quote to put it back to *Sent* so the customer can answer again. The server accepts
+  this only because the reopen carries its own timestamp; an old unsynced copy of the quote can never
+  undo a customer's answer.
+- **Create revised copy** (on any quote that has gone out) makes a new draft with the same customer and
+  items, linked both ways. The original is untouched. It takes a new number and uses one of the month's
+  allowance.
+- **Customers** tab: name, phone, address, notes, every quote and every completed job. Each quote keeps a
+  **snapshot** of the customer's name and phone from when it was saved, so renaming a customer never
+  changes a quote they already have (their page, PDF and your list all keep the old name). A *new* quote
+  uses the customer's current details.
 
 ### Testing the customer page from another phone (free Cloudflare quick tunnel)
 

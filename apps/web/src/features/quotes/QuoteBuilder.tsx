@@ -326,7 +326,8 @@ export function QuoteBuilder() {
           <button className="pick-field" onClick={() => setSheet('customer')}>
             {customer ? (
               <span>
-                <strong>{customer.name}</strong>
+                {/* A sent quote shows the name it was sent with. */}
+                <strong>{readOnly ? savedRow?.customerName ?? customer.name : customer.name}</strong>
                 {customer.phone && <span className="muted small tnum"> · {formatPhoneLocal(customer.phone)}</span>}
               </span>
             ) : (

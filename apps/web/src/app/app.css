@@ -135,7 +135,9 @@
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-bottombar);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* One equal column per tab, whatever the count (4 now, 5 with Service due). */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   height: calc(var(--nav-h) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
   background: var(--c-surface);
@@ -146,8 +148,15 @@
   align-items: center;
   justify-content: center;
   color: var(--c-text-muted);
-  font-size: var(--fs-sm);
+  /* Sinhala and Tamil labels are long: smaller type, centred, and allowed to
+     break onto a second line inside the tab instead of spilling out of it. */
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  padding: 0 2px;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
+html[lang='si'] .nav-link, html[lang='ta'] .nav-link { font-size: 0.7rem; }
 .nav-link.is-active { color: var(--c-main); font-weight: var(--fw-bold); box-shadow: inset 0 3px 0 var(--c-main); }
 .shell-main { padding-bottom: calc(var(--nav-h) + var(--s-7) + var(--safe-bottom)); }

@@ -10,6 +10,8 @@ import {
 import { db, type LocalQuote, type LocalQuoteLine } from '../../db/schema';
 import { meta } from '../../db/meta';
 import { refreshPending, trySync } from '../../sync/engine';
+import { patchLocal } from '../../db/repo';
+import { QUOTE_VALID_DAYS } from '@qg/shared';
 
 // ---------------------------------------------------------------------------
 // Quota
@@ -127,6 +129,8 @@ export interface QuoteDraft {
   note: string;
   validUntil: number;
   lang: Lang;
+  /** Set only when creating a revised copy of another quote. */
+  revisedFromId?: string | null;
 }
 
 export class PlanLimitError extends Error {
@@ -151,8 +155,11 @@ export async function saveQuote(
   const now = Date.now();
   let saved!: LocalQuote;
 
-  await db.transaction('rw', db.quotes, db.quoteLines, db.meta, async () => {
+  await db.transaction('rw', db.quotes, db.quoteLines, db.meta, db.customers, async () => {
     const existing = draft.id ? await db.quotes.get(draft.id) : undefined;
+    // Freeze the customer's name and phone into the quote. Editing the
+    // customer later must not change a quote the customer already has.
+    const cust = draft.customerId ? await db.customers.get(draft.customerId) : undefined;
 
     let number: string;
     if (existing) {
@@ -175,9 +182,13 @@ export async function saveQuote(
         approvedAt: null,
         approvedName: null,
         declinedAt: null,
+        revisedFromId: draft.revisedFromId ?? null,
+        reopenedAt: null,
       }),
       number,
       customerId: draft.customerId,
+      customerName: cust?.name ?? null,
+      customerPhone: cust?.phone ?? null,
       discountKind: draft.discountKind,
       discountValue: draft.discountValue,
       subtotalCents: totals.subtotalCents,
@@ -239,4 +250,64 @@ export async function deleteQuote(id: string): Promise<void> {
   });
   await refreshPending();
   void trySync();
+}
+
+// ---------------------------------------------------------------------------
+// Revised copy and reopen
+// ---------------------------------------------------------------------------
+
+/**
+ * Makes a NEW draft from a sent/approved/declined quote: same customer, same
+ * items (fresh line ids), linked back to the original through revisedFromId.
+ * The original is left exactly as it is. It takes a new number and counts
+ * against the monthly allowance like any new quote, so it can throw
+ * PlanLimitError. The valid-until date restarts at the default: the old one
+ * may already have passed.
+ */
+export async function createRevisedCopy(
+  technicianId: string,
+  plan: 'free' | 'pro',
+  originalId: string,
+): Promise<LocalQuote> {
+  const found = await loadQuote(originalId);
+  if (!found) throw new Error('quote_not_found');
+  const { quote, lines } = found;
+  return saveQuote(technicianId, plan, {
+    customerId: quote.customerId,
+    lines: lines.map((l) => ({
+      id: uuidv7(), priceItemId: l.priceItemId, name: l.name, unit: l.unit,
+      unitPriceCents: l.unitPriceCents, qtyMilli: l.qtyMilli,
+    })),
+    discountKind: quote.discountKind,
+    discountValue: quote.discountValue,
+    note: quote.note ?? '',
+    validUntil: endOfLocalDay(Date.now() + QUOTE_VALID_DAYS * 86_400_000),
+    lang: quote.lang,
+    revisedFromId: quote.id,
+  });
+}
+
+function endOfLocalDay(ms: number): number {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime();
+}
+
+/**
+ * Reopens a DECLINED quote so the customer can answer again from the same
+ * link. It goes back to "sent". reopenedAt is the stamp that tells the
+ * server this is deliberate and not a stale copy of the quote.
+ */
+export async function reopenQuote(id: string): Promise<void> {
+  await patchLocal('quotes', id, { status: 'sent', declinedAt: null, reopenedAt: Date.now() });
+  void trySync();
+}
+
+/** Quotes linked to this one: the one it was copied from, and its copies. */
+export async function loadRevisionLinks(technicianId: string, id: string) {
+  const all = (await db.quotes.where('technicianId').equals(technicianId).toArray()).filter((q) => q.deletedAt == null);
+  const me = all.find((q) => q.id === id);
+  return {
+    from: me?.revisedFromId ? all.find((q) => q.id === me.revisedFromId) ?? null : null,
+    copies: all.filter((q) => q.revisedFromId === id),
+  };
 }

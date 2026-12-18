@@ -27,7 +27,7 @@ const TABLES = {
     'template_key', 'sort_index', 'updated_at', 'deleted_at'],
   customer: ['id', 'name', 'phone', 'address', 'notes', 'created_at',
     'updated_at', 'deleted_at'],
-  quote: ['id', 'customer_id', 'number', 'status', 'discount_kind', 'discount_value',
+  quote: ['id', 'customer_id', 'customer_name', 'customer_phone', 'revised_from_id', 'reopened_at', 'number', 'status', 'discount_kind', 'discount_value',
     'subtotal_cents', 'discount_cents', 'total_cents', 'note', 'lang', 'valid_until',
     'public_token', 'created_at', 'sent_at', 'approved_at', 'approved_name',
     'declined_at', 'updated_at', 'deleted_at'],
@@ -167,20 +167,26 @@ export async function syncRoutes(app: FastifyInstance) {
             continue; // server copy is newer or identical - keep it
           }
 
-          // --- the customer's answer is final -----------------------------
-          // If the customer already approved or declined on the public page,
-          // a technician's older, unsynced copy of the quote must not undo it.
-          // Skipping is safe: the technician's phone pulls the server copy
-          // in the same sync, right after this push.
+          // --- protect the customer's answer ------------------------------
+          // A technician's older, unsynced copy must never undo what the
+          // customer did on the public page. The one exception is an
+          // EXPLICIT reopen of a declined quote: it carries reopened_at,
+          // newer than the decline. A stale "sent" copy has no such stamp.
           if (table === 'quote' && current) {
             const st = db
-              .prepare('SELECT status FROM quote WHERE id = ?')
-              .get(id) as { status: string } | undefined;
+              .prepare('SELECT status, declined_at FROM quote WHERE id = ?')
+              .get(id) as { status: string; declined_at: number | null } | undefined;
             if (st && (st.status === 'approved' || st.status === 'declined')) {
-              // Re-stamp the row so the phone's pull (right after this push)
-              // returns the true status and replaces its stale copy.
-              db.prepare('UPDATE quote SET server_seq = ? WHERE id = ?').run(nextSeq(db, auth.id), id);
-              continue;
+              const reopen =
+                st.status === 'declined' &&
+                raw['status'] === 'sent' &&
+                Number(raw['reopened_at'] ?? 0) > Number(st.declined_at ?? 0);
+              if (!reopen) {
+                // Re-stamp the row so the phone's pull (right after this push)
+                // returns the true status and replaces its stale copy.
+                db.prepare('UPDATE quote SET server_seq = ? WHERE id = ?').run(nextSeq(db, auth.id), id);
+                continue;
+              }
             }
           }
 

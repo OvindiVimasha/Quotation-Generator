@@ -25,7 +25,7 @@ ok(p.r.status === 401, 'profile needs login');
 const tokenChars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const mkTok = () => Array.from({ length: 22 }, () => tokenChars[Math.floor(Math.random() * 32)]).join('');
 const now = Date.now();
-const mkQuote = (n, validUntil, tok, extra = {}) => ({ id: crypto.randomUUID(), customer_id: CID, number: n, status: 'sent', discount_kind: 'pct', discount_value: 1000,
+const mkQuote = (n, validUntil, tok, extra = {}) => ({ id: crypto.randomUUID(), customer_id: CID, customer_name: 'නිමල් සිල්වා', customer_phone: '+94771234567', revised_from_id: null, reopened_at: null, number: n, status: 'sent', discount_kind: 'pct', discount_value: 1000,
   subtotal_cents: 1950000, discount_cents: 195000, total_cents: 1755000, note: 'ප්‍රමාණය සහ <b>note</b> குளிரூட்டி', lang: 'si', valid_until: validUntil,
   public_token: tok, created_at: now, sent_at: now, approved_at: null, approved_name: null, declined_at: null, updated_at: now, deleted_at: null, ...extra });
 const CID = crypto.randomUUID();
@@ -97,21 +97,64 @@ r = await post(live.public_token, { action: 'approve', name: '  නිමල් 
 ok(r.status === 200, 'approve ok');
 r = await post(live.public_token, { action: 'approve' });
 ok(r.status === 200, 'double tap is harmless');
-r = await post(live.public_token, { action: 'decline' });
-ok(r.status === 409, 'cannot flip an answer');
 let pull = await j('/api/sync/pull?since=0', { headers: auth });
-const q1 = pull.b.changes.quote.find((q) => q.id === live.id);
+let q1 = pull.b.changes.quote.find((q) => q.id === live.id);
 ok(q1.status === 'approved' && q1.approved_name === 'නිමල්' && q1.approved_at > 0, 'technician pulls status approved with the name');
-// the technician's stale copy ("sent") must not undo the approval
+g = await fetch(`${API}/q/${live.public_token}`); html = await g.text();
+ok(html.includes('අනුමතයි') && html.includes('id="dc"') && !html.includes('id="ap"') && html.includes('31/12') === false && html.includes('වෙනස් කළ හැක'), 'approved page offers "decline instead" and says until when');
+
+console.log('\n== customer changes their mind (until valid-until) ==');
+r = await post(live.public_token, { action: 'decline' });
+ok(r.status === 200, 'approved -> declined is allowed');
+pull = await j('/api/sync/pull?since=0', { headers: auth });
+q1 = pull.b.changes.quote.find((q) => q.id === live.id);
+ok(q1.status === 'declined' && q1.approved_at === null && q1.approved_name === null && q1.declined_at > 0, 'declined: approval fields cleared, declined_at set');
+r = await post(live.public_token, { action: 'approve', name: 'Nimal' });
+ok(r.status === 200, 'declined -> approved is allowed');
+pull = await j('/api/sync/pull?since=0', { headers: auth });
+q1 = pull.b.changes.quote.find((q) => q.id === live.id);
+ok(q1.status === 'approved' && q1.declined_at === null && q1.approved_name === 'Nimal', 'approved again: decline cleared, name kept');
+
+// the technician's stale copy must not undo it
 await j('/api/sync/push', { method: 'POST', headers: auth, body: JSON.stringify({ deviceCode: 'AAA', changes: { quote: [{ ...live, updated_at: Date.now() + 5000, status: 'sent' }] } }) });
 pull = await j('/api/sync/pull?since=0', { headers: auth });
-ok(pull.b.changes.quote.find((q) => q.id === live.id).status === 'approved', "technician's stale push cannot undo the approval");
+ok(pull.b.changes.quote.find((q) => q.id === live.id).status === 'approved', "technician's stale push cannot undo the answer");
+
+console.log('\n== job completed locks an approval ==');
+const job = { id: crypto.randomUUID(), quote_id: live.id, customer_id: CID, completed_at: Date.now(), notes: null, updated_at: Date.now(), deleted_at: null };
+await j('/api/sync/push', { method: 'POST', headers: auth, body: JSON.stringify({ deviceCode: 'AAA', changes: { job: [job] } }) });
+r = await post(live.public_token, { action: 'decline' });
+const rb = await r.json();
+ok(r.status === 409 && rb.locked === true && rb.status === 'approved', 'cannot change an answer once the job is completed');
 g = await fetch(`${API}/q/${live.public_token}`); html = await g.text();
-ok(html.includes('අනුමතයි') && !html.includes('id="ap"'), 'page now shows approved, no buttons');
+ok(html.includes('වැඩය අවසන්') && !html.includes('id="dc"'), 'page explains it is locked and hides the buttons');
+await j('/api/sync/push', { method: 'POST', headers: auth, body: JSON.stringify({ deviceCode: 'AAA', changes: { job: [{ ...job, updated_at: Date.now() + 10, deleted_at: Date.now() }] } }) });
+r = await post(live.public_token, { action: 'approve' });
+ok(r.status === 200, 'undoing the job unlocks it again');
+
+console.log('\n== reopen a declined quote ==');
+r = await post(second.public_token, { action: 'decline' });
+ok(r.status === 200, 'second quote declined by customer');
+pull = await j('/api/sync/pull?since=0', { headers: auth });
+const declinedAt = pull.b.changes.quote.find((q) => q.id === second.id).declined_at;
+await j('/api/sync/push', { method: 'POST', headers: auth, body: JSON.stringify({ deviceCode: 'AAA', changes: { quote: [{ ...second, status: 'sent', updated_at: Date.now() + 1000 }] } }) });
+pull = await j('/api/sync/pull?since=0', { headers: auth });
+ok(pull.b.changes.quote.find((q) => q.id === second.id).status === 'declined', 'a stale "sent" copy (no reopen stamp) cannot reopen it');
+await j('/api/sync/push', { method: 'POST', headers: auth, body: JSON.stringify({ deviceCode: 'AAA', changes: { quote: [{ ...second, status: 'sent', declined_at: null, reopened_at: declinedAt + 50, updated_at: Date.now() + 2000 }] } }) });
+pull = await j('/api/sync/pull?since=0', { headers: auth });
+const reopened = pull.b.changes.quote.find((q) => q.id === second.id);
+ok(reopened.status === 'sent' && reopened.declined_at === null, 'an explicit reopen is accepted');
+r = await post(second.public_token, { action: 'approve' });
+ok(r.status === 200, 'customer can answer again from the same link');
 r = await post(second.public_token, { action: 'maybe' });
 ok(r.status === 400, 'bad action refused');
-r = await post(second.public_token, { action: 'decline' });
-ok(r.status === 200, 'decline ok');
+
+console.log('\n== customer snapshot ==');
+await j('/api/sync/push', { method: 'POST', headers: auth, body: JSON.stringify({ deviceCode: 'AAA', changes: { customer: [{ id: CID, name: 'RENAMED PERSON', phone: '+94779999999', address: 'x', notes: 'y', created_at: now, updated_at: Date.now() + 99, deleted_at: null }] } }) });
+g = await fetch(`${API}/q/${live.public_token}`); html = await g.text();
+ok(html.includes('නිමල් සිල්වා') && !html.includes('RENAMED'), 'renaming the customer does not change the quote page');
+g = await fetch(`${API}/api/quotes/${live.id}/pdf`, { headers: auth });
+ok(g.status === 200, 'PDF still renders after the rename');
 
 console.log('\n== rate limits ==');
 const tok = mkTok(); let codes = [];

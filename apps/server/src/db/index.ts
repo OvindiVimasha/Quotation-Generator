@@ -34,8 +34,35 @@ export function getDb(): DB {
 
   const schema = readFileSync(path.join(here, 'schema.sql'), 'utf8');
   db.exec(schema);
+  migrate(db);
 
   return db;
+}
+
+/** Adds a column to a table that already exists, if it is not there yet. */
+function ensureColumn(database: DB, table: string, column: string, type: string): void {
+  const cols = database.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) {
+    database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
+
+/**
+ * schema.sql only creates what is missing, so columns added later need an
+ * explicit step for databases made by an earlier version. Safe to run on
+ * every start.
+ */
+function migrate(database: DB): void {
+  ensureColumn(database, 'quote', 'customer_name', 'TEXT');
+  ensureColumn(database, 'quote', 'customer_phone', 'TEXT');
+  ensureColumn(database, 'quote', 'revised_from_id', 'TEXT');
+  ensureColumn(database, 'quote', 'reopened_at', 'INTEGER');
+  // Old quotes get the customer's CURRENT details as their snapshot, once.
+  database.exec(`
+    UPDATE quote SET
+      customer_name  = (SELECT name  FROM customer c WHERE c.id = quote.customer_id),
+      customer_phone = (SELECT phone FROM customer c WHERE c.id = quote.customer_id)
+    WHERE customer_name IS NULL AND customer_id IS NOT NULL`);
 }
 
 export function closeDb(): void {

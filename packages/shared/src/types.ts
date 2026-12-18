@@ -59,6 +59,16 @@ export interface Customer extends SyncMeta {
 export interface Quote extends SyncMeta {
   technicianId: string;
   customerId: string | null;
+  /** SNAPSHOT of the customer's name/phone when the quote was last saved as a
+   *  draft. Editing the customer later never changes a quote the customer has
+   *  seen. null = no customer (or a quote from before snapshots existed). */
+  customerName: string | null;
+  customerPhone: string | null;
+  /** The quote this one is a revised copy of. */
+  revisedFromId: string | null;
+  /** Set when the technician reopens a declined quote; lets the server tell
+   *  an explicit reopen from a stale copy. */
+  reopenedAt: number | null;
   number: string;
   status: QuoteStatus;
   discountKind: DiscountKind;

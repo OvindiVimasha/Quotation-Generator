@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from './AppShell';
+import { CustomerListScreen, CustomerDetailScreen } from '../features/customers/CustomerScreens';
 import { ProfileCard } from '../features/settings/ProfileCard';
 import { LanguagePicker } from './LanguagePicker';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
@@ -24,6 +25,16 @@ export function App() {
  * Milestone 2 has two screens: logged out and logged in. Real routing
  * arrives with the quote builder in milestone 4.
  */
+/**
+ * One builder per quote. Without the key, moving from one quote straight to
+ * another (e.g. after "Create revised copy") would reuse the old screen's
+ * state - and editing the copy would overwrite the original.
+ */
+function BuilderRoute() {
+  const { id } = useParams<{ id: string }>();
+  return <QuoteBuilder key={id ?? 'new'} />;
+}
+
 function Routed() {
   const { technician, ready } = useAuth();
   const { t } = useTranslation();
@@ -36,8 +47,10 @@ function Routed() {
       <AppShell withNav>
         <Routes>
           <Route path="/" element={<QuoteListScreen />} />
-          <Route path="/quotes/new" element={<QuoteBuilder />} />
-          <Route path="/quotes/:id" element={<QuoteBuilder />} />
+          <Route path="/quotes/new" element={<BuilderRoute />} />
+          <Route path="/quotes/:id" element={<BuilderRoute />} />
+          <Route path="/customers" element={<CustomerListScreen />} />
+          <Route path="/customers/:id" element={<CustomerDetailScreen />} />
           <Route path="/settings" element={<Home />} />
           <Route path="/prices" element={<PriceListScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -154,6 +154,8 @@ export interface WebOptions {
   token: string;
   state: DocState;
   fontBase: string;
+  /** The job is completed: the answer can no longer be changed. */
+  locked?: boolean;
 }
 
 /** The public approval page. */
@@ -166,10 +168,21 @@ export function webHtml(b: QuoteBundle, o: WebOptions): string {
     .join('');
 
   let panel: string;
+  // After an answer the customer can still switch to the other one until the
+  // valid-until date (unless the work is done).
+  const changeBlock = (other: 'approve' | 'decline') => o.locked
+    ? `<p class="sub">${esc(s.lockedHint)}</p>`
+    : `<p class="sub">${esc(fillDoc(s.changeHint, { date: formatDateDMY(q.validUntil) }))}</p>
+<div class="actions" id="actions">
+  ${other === 'approve' ? `<input class="nm" id="nm" maxlength="60" autocomplete="name" placeholder="${esc(s.yourName)}">` : '<input type="hidden" id="nm">'}
+  <button class="btn ${other === 'approve' ? 'ok' : 'no'}" id="${other === 'approve' ? 'ap' : 'dc'}">${esc(other === 'approve' ? s.approveInstead : s.declineInstead)}</button>
+</div>
+<div class="err" id="err" role="alert"></div>`;
+
   if (o.state === 'approved') {
-    panel = `<div class="result ok" id="result">${esc(s.approvedTitle)}${q.approvedAt ? ' — ' + esc(fillDoc(s.approvedOn, { date: formatDateDMY(q.approvedAt) })) : ''}</div>`;
+    panel = `<div class="result ok" id="result">${esc(s.approvedTitle)}${q.approvedAt ? ' — ' + esc(fillDoc(s.approvedOn, { date: formatDateDMY(q.approvedAt) })) : ''}</div>${changeBlock('decline')}`;
   } else if (o.state === 'declined') {
-    panel = `<div class="result no" id="result">${esc(s.declinedTitle)}${q.declinedAt ? ' — ' + esc(fillDoc(s.declinedOn, { date: formatDateDMY(q.declinedAt) })) : ''}</div>`;
+    panel = `<div class="result no" id="result">${esc(s.declinedTitle)}${q.declinedAt ? ' — ' + esc(fillDoc(s.declinedOn, { date: formatDateDMY(q.declinedAt) })) : ''}</div>${changeBlock('approve')}`;
   } else {
     panel = `<p class="sub">${esc(s.reviewPrompt)}</p>
 <div class="actions" id="actions">
@@ -181,7 +194,7 @@ export function webHtml(b: QuoteBundle, o: WebOptions): string {
   }
 
   // Small, dependency-free script. Strings are embedded as JSON.
-  const script = o.state === 'open' ? `<script>
+  const script = (o.state === 'open' || !o.locked) ? `<script>
 (function(){
   var S=${JSON.stringify({ tooMany: s.tooMany, failed: s.failed, confirm: s.confirmDecline, wait: s.pleaseWait })};
   var T=${JSON.stringify(o.token)},L=${JSON.stringify(o.lang)};
@@ -196,8 +209,9 @@ export function webHtml(b: QuoteBundle, o: WebOptions): string {
       location.reload();
     }).catch(function(e){err.textContent=e.message||S.failed;btns.forEach(function(b){b.disabled=false})});
   }
-  document.getElementById('ap').onclick=function(){send('approve')};
-  document.getElementById('dc').onclick=function(){if(confirm(S.confirm))send('decline')};
+  var ap=document.getElementById('ap'),dc=document.getElementById('dc');
+  if(ap)ap.onclick=function(){send('approve')};
+  if(dc)dc.onclick=function(){if(confirm(S.confirm))send('decline')};
 })();
 </script>` : '';
 

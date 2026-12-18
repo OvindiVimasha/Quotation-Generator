@@ -71,7 +71,7 @@ export function QuoteListScreen() {
                   </div>
                   <div className="quote-row-mid">
                     <span className="quote-customer">
-                      {q.customerId ? nameOf.get(q.customerId) ?? '—' : t('quotes.noCustomer')}
+                      {q.customerName ?? (q.customerId ? nameOf.get(q.customerId) ?? '—' : t('quotes.noCustomer'))}
                     </span>
                     <strong className="tnum">{formatRs(q.totalCents)}</strong>
                   </div>
